@@ -1,0 +1,26 @@
+# Runtime logs and state (created on the user's machine)
+logs/*
+!logs/README.txt
+*.log
+*.state
+nekobhod.winpid
+nekobhod.pid
+nekobhod.traypid
+
+# Local backups and working copies
+config/*.bak
+config/*.old
+*.backup
+
+# Downloaded at runtime by [T] Telegram
+tools/tgws/
+tools/tgweb/url.txt
+
+# Test artifacts
+logs/drytest.*
+logs/hosts.bak
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store

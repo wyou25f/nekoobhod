@@ -1,0 +1,3 @@
+﻿# NekoBhod: domains excluded from desync by autofix (comments are ignored).
+# Empty by default: Modrinth and CurseForge are bypassed, not excluded.
+# --- added by autofix ---

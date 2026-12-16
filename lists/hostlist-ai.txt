@@ -1,0 +1,49 @@
+# NekoBход — TikTok, нейросети, Hugging Face
+# Поддомены учитываются автоматически. Одна запись на строку.
+#
+# === TIKTOK / BYTEDANCE ===
+tiktok.com
+www.tiktok.com
+tiktokcdn.com
+tiktokcdn-us.com
+tiktokcdn-eu.com
+tiktokv.com
+ttwstatic.com
+ttcdn-tos.pstatp.com
+ibytedtos.com
+bytedance.com
+byteoversea.com
+byteglb.com
+musical.ly
+tiktokglobalshop.com
+tiktokshop.com
+#
+# === DEEPSEEK ===
+deepseek.com
+www.deepseek.com
+api.deepseek.com
+chat.deepseek.com
+cdn.deepseek.com
+platform.deepseek.com
+#
+# === QWEN / ALIBABA CLOUD ===
+qwen.ai
+chat.qwen.ai
+tongyi.aliyun.com
+dashscope.aliyuncs.com
+dashscope-intl.aliyuncs.com
+bailian.console.aliyun.com
+aliyuncs.com
+aliyun.com
+modelscope.cn
+#
+# === HUGGING FACE ===
+huggingface.co
+www.huggingface.co
+hf.co
+cdn-lfs.huggingface.co
+cdn-lfs.hf.co
+cdn-lfs-us-1.hf.co
+api-inference.huggingface.co
+datasets-server.huggingface.co
+hf-mirror.com

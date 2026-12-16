@@ -1,0 +1,33 @@
+# NekoBход — YouTube / Google Video
+# Поддомены учитываются автоматически.
+youtube.com
+www.youtube.com
+m.youtube.com
+youtu.be
+googlevideo.com
+ytimg.com
+ggpht.com
+youtubei.googleapis.com
+youtube-nocookie.com
+youtubeembeddedplayer.googleapis.com
+youtube-ui.l.google.com
+yt-video-upload.l.google.com
+wide-youtube.l.google.com
+ytimg.l.google.com
+jnn-pa.googleapis.com
+gstatic.com
+googleusercontent.com
+#
+# === GOOGLE (общая доступность и ускорение) ===
+google.com
+www.google.com
+google.ru
+googleapis.com
+www.googleapis.com
+accounts.google.com
+oauth2.googleapis.com
+fonts.googleapis.com
+fonts.gstatic.com
+www.gstatic.com
+play.google.com
+gmail.com

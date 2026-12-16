@@ -1,0 +1,32 @@
+MIT License
+
+Copyright (c) 2026 wyou25f
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+This license covers the NekoBход wrapper: nekobhod.bat, NekoBход.exe,
+tools\*, config\nekobhod*.conf, lists\* and the documentation.
+
+Bundled third-party components keep their own licenses:
+  winws2.exe, lua\*, files\fake\*   MIT            LICENSE-zapret.txt
+  WinDivert.dll, WinDivert64.sys     LGPL-3.0       LICENSE-LGPL-3.0.txt
+  cygwin1.dll                        GPL-2.0        LICENSE-GPL-2.0.txt
+See THIRD-PARTY.md for details and sources.

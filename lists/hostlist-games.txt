@@ -1,0 +1,102 @@
+# NekoBход — игры, лаунчеры, моды, Steam, Epic Games
+# Поддомены учитываются автоматически. Одна запись на строку.
+#
+# === MINECRAFT / MOJANG ===
+minecraft.net
+www.minecraft.net
+minecraftservices.com
+mojang.com
+api.mojang.com
+sessionserver.mojang.com
+piston-data.mojang.com
+piston-meta.mojang.com
+launcher.mojang.com
+libraries.minecraft.net
+resources.download.minecraft.net
+textures.minecraft.net
+api.minecraftservices.com
+minecraft.azureedge.net
+bedrock.azureedge.net
+#
+# === MINECRAFT: FORGE / FABRIC / OPTIFINE ===
+minecraftforge.net
+files.minecraftforge.net
+forge.net
+fabricmc.net
+maven.fabricmc.net
+optifine.net
+www.optifine.net
+#
+# === MODRINTH ===
+modrinth.com
+www.modrinth.com
+api.modrinth.com
+cdn.modrinth.com
+launcher.modrinth.com
+launcher-files.modrinth.com
+cdn-raw.modrinth.com
+#
+# === CURSEFORGE ===
+curseforge.com
+www.curseforge.com
+api.curseforge.com
+minecraft.curseforge.com
+forgecdn.net
+edge.forgecdn.net
+mediafilez.forgecdn.net
+cursecdn.com
+#
+# === STEAM / STEAM WORKSHOP / CS ===
+steampowered.com
+store.steampowered.com
+steamcommunity.com
+steamstatic.com
+steamcontent.com
+steamcdn-a.akamaihd.net
+steamcommunity-a.akamaihd.net
+steampipe.akamaized.net
+steamserver.com
+steamserver.net
+steamusercontent.com
+valvesoftware.com
+valve.net
+counter-strike.net
+steamgames.com
+steam-chat.com
+steam.tv
+steamdeck.com
+#
+# === EPIC GAMES / UNREAL ===
+epicgames.com
+www.epicgames.com
+epicgames.dev
+egs-platform.com
+unrealengine.com
+fortnite.com
+epicgamescdn.com
+on.epicgames.com
+launcher.epicgames.com
+api.epicgames.dev
+epicgames-download1.akamaized.net
+
+# === ДОБАВЛЕНО NekoBход: игровой профиль ===
+riotgames.com
+auth.riotgames.com
+leagueoflegends.com
+valorant.com
+playvalorant.com
+ea.com
+origin.com
+eaassets-a.akamaihd.net
+ubisoft.com
+ubi.com
+ubisoftconnect.com
+battle.net
+blizzard.com
+actual.battle.net
+roblox.com
+rbxcdn.com
+wargaming.net
+hoyoverse.com
+mihoyo.com
+rockstargames.com
