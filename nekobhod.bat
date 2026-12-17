@@ -17,6 +17,7 @@ set "ERRLOGFILE=%ROOT%logs\nekobhod.err.log"
 set "LAUNCHLOG=%ROOT%logs\launcher.err.log"
 set "WORKDIR=%ROOT%"
 if "%WORKDIR:~-1%"=="\" set "WORKDIR=%WORKDIR:~0,-1%"
+set "NKB=%ROOT%tools\nkb.exe"
 
 if not exist "%ROOT%logs" mkdir "%ROOT%logs" >nul 2>&1
 
@@ -123,7 +124,6 @@ exit /b !RC!
 :cli_restart
 echo.
 call :stop_engine
-timeout /t 1 >nul 2>&1
 call :start_engine
 set "RC=!ERRORLEVEL!"
 exit /b !RC!
@@ -227,7 +227,6 @@ cls
 call :banner
 echo.
 call :stop_engine
-timeout /t 1 >nul 2>&1
 call :start_engine
 echo.
 pause
@@ -240,7 +239,8 @@ echo.
 call :check_env
 echo   Проверка ICMP-пинга (может быть запрещён на некоторых сетях):
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$hosts=@('youtube.com','discord.com','telegram.org','google.com','cloudflare.com','1.1.1.1'); foreach($h in $hosts){$r=Test-Connection -ComputerName $h -Count 1 -ErrorAction SilentlyContinue; if($r){$ms=$r.ResponseTime; if($null -eq $ms){$ms=$r.Latency}; if($null -eq $ms){$ms='?'}; Write-Host ('  {0,-22} OK    {1} ms' -f $h,$ms)}else{Write-Host ('  {0,-22} FAIL' -f $h)}}"
+if exist "%NKB%" "%NKB%" ping
+if not exist "%NKB%" powershell -NoProfile -ExecutionPolicy Bypass -Command "$hosts=@('youtube.com','discord.com','telegram.org','google.com','cloudflare.com','1.1.1.1'); foreach($h in $hosts){$r=Test-Connection -ComputerName $h -Count 1 -ErrorAction SilentlyContinue; if($r){$ms=$r.ResponseTime; if($null -eq $ms){$ms=$r.Latency}; if($null -eq $ms){$ms='?'}; Write-Host ('  {0,-22} OK    {1} ms' -f $h,$ms)}else{Write-Host ('  {0,-22} FAIL' -f $h)}}"
 echo.
 echo   Если ICMP везде FAIL, но сайты открываются — это нормально:
 echo   многие провайдеры и серверы блокируют ping.
@@ -968,8 +968,6 @@ echo   =========================================================================
 exit /b
 
 :statusline
-set "ANY=0"
-tasklist /FI "IMAGENAME eq winws2.exe" /NH 2>nul | findstr /I "winws2.exe" >nul && set "ANY=1"
 if "!RUNNING!"=="1" (
   echo    Статус: [ РАБОТАЕТ ]   PID !PID!   ^|   движок winws2
 ) else (
@@ -983,11 +981,19 @@ exit /b
 
 :check_env
 set "VPN_FOUND=0"
-if not exist "%ROOT%tools\check-vpn.ps1" exit /b
+if not exist "%NKB%" goto check_env_legacy
+for /f "usebackq delims=" %%A in (`call "%NKB%" vpn 2^>nul`) do (
+  set "VPN_FOUND=1"
+  echo   %%A
+)
+goto check_env_done
+:check_env_legacy
+if not exist "%ROOT%tools\check-vpn.ps1" goto check_env_done
 for /f "usebackq delims=" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\check-vpn.ps1" 2^>nul`) do (
   set "VPN_FOUND=1"
   echo   %%A
 )
+:check_env_done
 if "!VPN_FOUND!"=="1" (
   echo.
   echo   ВАЖНО: обнаружен VPN или системный прокси.
@@ -1007,6 +1013,20 @@ if not exist "%ROOT%tools\tray.vbs" exit /b 0
 start "" /b wscript.exe //nologo "%ROOT%tools\tray.vbs" -NoStart
 exit /b 0
 :getpid
+set "PID="
+set "RUNNING=0"
+set "ANY=0"
+if not exist "%NKB%" goto getpid_legacy
+for /f "usebackq tokens=1,2" %%A in (`call "%NKB%" status 2^>nul`) do (
+  if /I "%%A"=="RUNNING" (
+    set "RUNNING=1"
+    set "PID=%%B"
+  )
+  if /I "%%A"=="FOREIGN" set "ANY=1"
+)
+if "!RUNNING!"=="0" if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
+exit /b
+:getpid_legacy
 call :check_pid
 if "!RUNNING!"=="0" (
   if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
@@ -1047,9 +1067,7 @@ if "!RUNNING!"=="1" (
   echo   Сначала остановите его пунктом [2].
   exit /b 1
 )
-set "ANY=0"
-tasklist /FI "IMAGENAME eq winws2.exe" /NH 2>nul | findstr /I "winws2.exe" >nul && set "ANY=1"
-if "%ANY%"=="1" (
+if "!ANY!"=="1" (
   echo   Найден другой winws2.exe. Остановите его перед запуском.
   exit /b 1
 )
@@ -1062,7 +1080,8 @@ if not exist "%CONF%" (
   exit /b 2
 )
 rem Автообновление списков: не чаще раза в 7 дней, тихо и без задержки запуска.
-if exist "%ROOT%tools\update-lists.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update-lists.ps1" -Auto >nul 2>&1
+if exist "%NKB%" "%NKB%" autolists >nul 2>&1
+if not exist "%NKB%" if exist "%ROOT%tools\update-lists.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update-lists.ps1" -Auto >nul 2>&1
 if not exist "%ROOT%config\autotune.state" (
   set "AUTOTUNE_PS=%ROOT%tools\strategy-test.ps1"
   set "AUTOTUNE_ARG=-FirstRun"
@@ -1107,7 +1126,8 @@ if exist "%ERRLOGFILE%" move /y "%ERRLOGFILE%" "%ERRLOGFILE%.old" >nul 2>&1
 if exist "%LAUNCHLOG%" move /y "%LAUNCHLOG%" "%LAUNCHLOG%.old" >nul 2>&1
 set "PID="
 echo   Запуск winws2...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Start-Process -FilePath $env:EXE -ArgumentList '@config/nekobhod.conf' -WorkingDirectory $env:WORKDIR -WindowStyle Hidden -PassThru -RedirectStandardOutput $env:LOGFILE -RedirectStandardError $env:ERRLOGFILE; if($p){ Set-Content -LiteralPath $env:PIDFILE -Value $p.Id -Encoding ASCII }" 2>>"%LAUNCHLOG%"
+if exist "%NKB%" "%NKB%" start "@config/nekobhod.conf" >nul 2>>"%LAUNCHLOG%"
+if not exist "%NKB%" powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Start-Process -FilePath $env:EXE -ArgumentList '@config/nekobhod.conf' -WorkingDirectory $env:WORKDIR -WindowStyle Hidden -PassThru -RedirectStandardOutput $env:LOGFILE -RedirectStandardError $env:ERRLOGFILE; if($p){ Set-Content -LiteralPath $env:PIDFILE -Value $p.Id -Encoding ASCII }" 2>>"%LAUNCHLOG%"
 if not exist "%PIDFILE%" (
   echo.
   echo   ОШИБКА: не удалось запустить winws2.exe.
@@ -1161,7 +1181,8 @@ exit /b 3
 :start_engine_fallback
 del /q "%PIDFILE%" >nul 2>&1
 echo   Запуск winws2 с config\nekobhod.conf.bak...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Start-Process -FilePath $env:EXE -ArgumentList '@config/nekobhod.conf.bak' -WorkingDirectory $env:WORKDIR -WindowStyle Hidden -PassThru -RedirectStandardOutput $env:LOGFILE -RedirectStandardError $env:ERRLOGFILE; if($p){ Set-Content -LiteralPath $env:PIDFILE -Value $p.Id -Encoding ASCII }" 2>>"%LAUNCHLOG%"
+if exist "%NKB%" "%NKB%" start "@config/nekobhod.conf.bak" >nul 2>>"%LAUNCHLOG%"
+if not exist "%NKB%" powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Start-Process -FilePath $env:EXE -ArgumentList '@config/nekobhod.conf.bak' -WorkingDirectory $env:WORKDIR -WindowStyle Hidden -PassThru -RedirectStandardOutput $env:LOGFILE -RedirectStandardError $env:ERRLOGFILE; if($p){ Set-Content -LiteralPath $env:PIDFILE -Value $p.Id -Encoding ASCII }" 2>>"%LAUNCHLOG%"
 if not exist "%PIDFILE%" exit /b 3
 call :wait_engine
 if errorlevel 1 (
@@ -1183,7 +1204,8 @@ call :getpid
 if "!RUNNING!"=="1" (
   echo   Остановка обхода PID !PID!...
   taskkill /PID !PID! /T /F >nul 2>&1
-  timeout /t 1 >nul 2>&1
+  if exist "%NKB%" "%NKB%" waitgone !PID! 2500 >nul 2>&1
+  if not exist "%NKB%" timeout /t 1 >nul 2>&1
   if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
   if exist "%READYFILE%" del /q "%READYFILE%" >nul 2>&1
   call :getpid
@@ -1195,12 +1217,10 @@ if "!RUNNING!"=="1" (
     exit /b 0
   )
 )
-set "ANY=0"
-tasklist /FI "IMAGENAME eq winws2.exe" /NH 2>nul | findstr /I "winws2.exe" >nul && set "ANY=1"
-if "!ANY!"=="1" (
-  echo   Процесс NekoBход не найден, но запущен другой winws2.exe.
-  echo   Он не будет остановлен, чтобы не затронуть чужой экземпляр.
-)
+if not "!ANY!"=="1" goto stop_engine_idle
+echo   Процесс NekoBход не найден, но запущен другой winws2.exe.
+echo   Он не будет остановлен, чтобы не затронуть чужой экземпляр.
+:stop_engine_idle
 if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
 if exist "%READYFILE%" del /q "%READYFILE%" >nul 2>&1
 echo   Обход не запущен.
@@ -1208,6 +1228,16 @@ exit /b 0
 
 :wait_engine
 set "STARTNOTE="
+if not exist "%NKB%" goto wait_engine_legacy
+"%NKB%" wait 8000 >nul 2>&1
+set "WRC=!ERRORLEVEL!"
+if "!WRC!"=="2" (
+  set "STARTNOTE=Процесс работает (маркер перехвата в логе не найден)."
+  exit /b 0
+)
+if not "!WRC!"=="0" exit /b 1
+exit /b 0
+:wait_engine_legacy
 set "RUNNING=0"
 set "READY=0"
 set /a TRY=0

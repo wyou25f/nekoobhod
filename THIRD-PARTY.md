@@ -8,7 +8,7 @@ NekoBход — обёртка и набор конфигурации. Осно�
 | zapret2 / zapret-win-bundle | `winws2.exe`, `lua\*.lua`, `files\fake\*`, `windivert.filter\*` | MIT | https://github.com/bol-van/zapret2 · https://github.com/bol-van/zapret-win-bundle |
 | WinDivert | `WinDivert.dll`, `WinDivert64.sys` | GNU LGPL | https://reqrypt.org/windivert.html · https://github.com/basil00/Divert |
 | Cygwin | `cygwin1.dll` | GNU GPL (с исключениями Cygwin) | https://cygwin.com · https://sourceware.org/cygwin |
-| .NET Framework | `NekoBход.exe` (launcher) | Microsoft .NET Framework license | https://dotnet.microsoft.com |
+| .NET Framework | `NekoBход.exe` (launcher), `tools\tray.exe` (трей), `tools\nkb.exe` (helper) | Microsoft .NET Framework license | https://dotnet.microsoft.com |
 | TgWsProxy (tg-ws-proxy) | `tools\tgws\TgWsProxy_windows.exe` — скачивается при первом `[T]` → `[1]` | MIT | https://github.com/Flowseal/tg-ws-proxy |
 | Wrangler | скачивается через `npx` при первом `[T]` → `[2]` | MIT OR Apache-2.0 | https://github.com/cloudflare/workers-sdk |
 | Списки FlowSeal | блок `NekoBhod auto: flowseal-general` в `lists\hostlist-nekobhod.txt` | см. репозиторий | https://github.com/Flowseal/zapret-discord-youtube |
@@ -63,6 +63,9 @@ https://github.com/Flowseal/zapret-discord-youtube
 
 ## Иконка и обёртка
 
-`nekobhod.ico`, `nekobhod-icon.png`, `nekobhod.bat`, `NekoBход.exe` и
+`nekobhod.ico`, `nekobhod-icon.png`, `nekobhod.bat`, `NekoBход.exe`,
+`tools\nkb.cs`, `tools\nkb.exe`, `tools\tray.cs`, `tools\tray.exe` и
 `config\nekobhod.conf` созданы для NekoBход. Их можно свободно использовать и
-изменять вместе с этим пакетом.
+изменять вместе с этим пакетом (лицензия MIT, см. `LICENSE`). Исходники
+`tools\nkb.cs` и `tools\tray.cs` компилируются штатным `csc.exe` из .NET
+Framework 4.x без дополнительных библиотек.

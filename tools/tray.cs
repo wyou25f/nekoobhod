@@ -224,11 +224,14 @@ namespace NekoBhod
             probe.IsBackground = true;
             probe.Start();
 
-            timer = new System.Windows.Forms.Timer { Interval = 2000 };
+            // 5 s instead of 2 s: half the wakeups, process scans and TCP probes.
+            // One-off/periodic tasks below are rescheduled in ticks to keep the
+            // same wall-clock cadence (first autofix ~25 s, trim 10 min, 6 h).
+            timer = new System.Windows.Forms.Timer { Interval = 5000 };
             timer.Tick += delegate { OnTick(); };
             timer.Start();
 
-            RefreshUi();
+            RefreshUi(GetEngine());
 
             if (!noStart)
             {
@@ -289,13 +292,25 @@ namespace NekoBhod
         private EngineState GetEngine()
         {
             var p = GetEngineProcess();
-            if (p != null) return new EngineState { State = "running", Pid = p.Id };
+            if (p != null)
+            {
+                int pid = p.Id;
+                try { p.Dispose(); } catch { }
+                return new EngineState { State = "running", Pid = pid };
+            }
 
             Process[] any;
             try { any = Process.GetProcessesByName("winws2"); }
             catch { any = new Process[0]; }
-            if (any.Length > 0) return new EngineState { State = "foreign", Pid = any[0].Id };
-            return new EngineState { State = "stopped", Pid = 0 };
+            try
+            {
+                if (any.Length > 0) return new EngineState { State = "foreign", Pid = any[0].Id };
+                return new EngineState { State = "stopped", Pid = 0 };
+            }
+            finally
+            {
+                foreach (var q in any) { try { q.Dispose(); } catch { } }
+            }
         }
 
         private static bool TestTg()
@@ -552,25 +567,26 @@ namespace NekoBhod
         private void OnTick()
         {
             ticks++;
-            RefreshUi();
+            var engine = GetEngine();
+            RefreshUi(engine);
 
             // Каждые 10 минут отдаём неактивные страницы движка системе.
-            if (ticks % 300 == 0)
+            if (ticks % 120 == 0)
             {
-                TrimEngine(GetEngineProcess());
+                var ep = GetEngineProcess();
+                try { TrimEngine(ep); } finally { if (ep != null) { try { ep.Dispose(); } catch { } } }
                 try { TrimEngine(Process.GetCurrentProcess()); } catch { }
             }
 
-            var engine = GetEngine();
             bool running = engine.State == "running";
 
-            // Первый автофикс — примерно через 24 с после старта, когда обход уже поднялся.
-            if (!autoFixDone && ticks >= 12 && running && IsAdmin())
+            // Первый автофикс — примерно через 25 с после старта, когда обход уже поднялся.
+            if (!autoFixDone && ticks >= 5 && running && IsAdmin())
             {
                 autoFixDone = true;
                 RunAutofix("", true, false);
             }
-            else if (autoFixDone && ticks % 10800 == 0 && running && IsAdmin())
+            else if (autoFixDone && ticks % 4320 == 0 && running && IsAdmin())
             {
                 RunAutofix("", false, false);
             }
@@ -590,19 +606,25 @@ namespace NekoBhod
             return string.Format("{0} мин", Math.Max(1, (int)t.TotalMinutes));
         }
 
-        private void RefreshUi()
+        private void RefreshUi(EngineState engine)
         {
-            var engine = GetEngine();
             Process proc = null;
             try { if (engine.Pid > 0) proc = Process.GetProcessById(engine.Pid); }
             catch { }
 
             long mb = 0;
             string up = "";
-            if (proc != null)
+            try
             {
-                try { mb = proc.WorkingSet64 / 1048576; } catch { }
-                try { up = FormatUptime(DateTime.Now - proc.StartTime); } catch { }
+                if (proc != null)
+                {
+                    try { mb = proc.WorkingSet64 / 1048576; } catch { }
+                    try { up = FormatUptime(DateTime.Now - proc.StartTime); } catch { }
+                }
+            }
+            finally
+            {
+                if (proc != null) { try { proc.Dispose(); } catch { } }
             }
 
             switch (engine.State)

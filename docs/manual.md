@@ -173,6 +173,30 @@ TLS добавляют ещё 2–3 RTT, а первый байт ответа �
 QUIC-соединений, не меняя саму стратегию обхода. Вариант «совсем без split»
 (только fake) движок не принимает, поэтому он не используется.
 
+### Что сделано в v2.6 для скорости и памяти
+
+- **26 → 12 профилей.** Профили с одинаковой стратегией объединены в один:
+  движок `winws2` принимает несколько `--hostlist=` и `--ipset=` в одном
+  профиле. Охват не изменился: YouTube и Discord Media по-прежнему идут
+  первыми со своими стратегиями, Telegram MTProto и STUN/Discord Voice
+  сохранены, Modrinth и CurseForge в TLS/HTTP/QUIC обходятся через общие
+  профили (для QUIC добавлен `--hostlist-domains=modrinth.com,curseforge.com,forgecdn.net`).
+  Меньше профилей — меньше классификаций пакетов на каждый запрос.
+- **Быстрый helper `tools\nkb.exe`.** Проверка VPN, статус и PID, запуск и
+  остановка движка, ожидание маркера перехвата и пинг теперь идут через
+  маленький .NET-helper (исходник `tools\nkb.cs`, .NET Framework 4.x). На
+  практике это 35–50 мс вместо 1,2–3,5 с у PowerShell-проверок: меню
+  открывается и реагирует заметно быстрее, а при отсутствии `nkb.exe` батник
+  автоматически возвращается к старым PowerShell-командам.
+- **Трей реже просыпается.** Таймер трея — раз в 5 секунд вместо 2 секунд,
+  обновление интерфейса использует уже полученное состояние движка без
+  повторного сканирования процессов, хэндлы освобождаются сразу. Интервалы
+  сохранены: первый автофикс — примерно через 25 с, очистка памяти — раз в
+  10 минут, периодический автофикс — раз в 6 часов, замер сети — раз в ~20 с.
+- **Меньше лишних задержек в меню:** убраны `timeout /t 1` при
+  перезапуске/остановке, статус читается одним запросом без повторного
+  `tasklist`.
+
 ### Автозапуск
 
 Пункт `[A]` включает или выключает автозапуск при входе в Windows. Создаётся
@@ -197,7 +221,9 @@ QUIC-соединений, не меняя саму стратегию обхо�
 - «Проверить обновления», «Открыть меню NekoBход», «Открыть папку», «Выход».
 
 Трей — отдельный маленький `tools\tray.exe` (.NET WinForms), а не
-PowerShell-скрипт: в памяти он держит около **30–40 МБ вместо ~90 МБ**. Раз в
+PowerShell-скрипт: в памяти он держит около **30–40 МБ вместо ~90 МБ**. Таймер
+трея срабатывает раз в 5 секунд (вместо 2), интерфейс обновляется по уже
+полученному состоянию движка, а хэндлы процессов сразу закрываются. Раз в
 10 минут и движок, и сам трей отдают системе неактивные страницы
 (`EmptyWorkingSet`), поэтому в диспетчере задач они не разрастаются.
 
@@ -339,7 +365,7 @@ Modrinth — это несколько разных сервисов на раз
 хостинги Fastly (`151.101.0.0/16`, `2a04:4e42::/32`) и Cloudflare — в
 `lists\ipset-cloud.txt` и `lists\ipset-nekobhod.txt`. Профили обхода
 применяются и к TCP 443, и к QUIC. Списки исключений подключены один раз через
-`--template=h` и `--template=i`, поэтому действуют во всех 26 профилях, включая
+`--template=h` и `--template=i`, поэтому действуют во всех 12 профилях, включая
 QUIC; сами файлы исключений пусты — это механизм для автофикса, а не отключение
 Modrinth.
 
@@ -482,53 +508,64 @@ nekobhod.bat --status    :: RUNNING PID ... или STOPPED
 `--restart` запускайте из окна `cmd`, открытого от имени администратора.
 Это удобно для ярлыков и планировщика задач.
 
+Для отладки и скриптов доступны команды самого helper (ASCII-вывод, без
+PowerShell):
+
+```bat
+tools\nkb.exe status                          :: RUNNING <pid> | STOPPED | FOREIGN
+tools\nkb.exe vpn                             :: строки DETECT при найденном VPN/прокси
+tools\nkb.exe start "@config/nekobhod.conf"   :: запустить движок скрыто, PID в nekobhod.winpid
+tools\nkb.exe wait 8000                       :: дождаться маркера перехвата в логе (мс)
+tools\nkb.exe waitgone <pid> 2500             :: дождаться завершения процесса (мс)
+tools\nkb.exe ping                            :: быстрый ICMP-пинг ключевых хостов
+tools\nkb.exe autolists                       :: автообновление списков (не чаще раза в 7 дней)
+```
+
 ---
 
 ## Что обходится
 
-В конфиге 26 профилей (по порядку, первый совпавший выигрывает):
+В конфиге 12 рабочих профилей (порядок важен: срабатывает первый подошедший).
+Два служебных блока `--template=h` и `--template=i` задают общие списки
+исключений и подключаются к рабочим профилям через `--import=h` / `--import=i`.
 
-1. **YouTube TLS** — `youtube.com`, `youtu.be`, `googlevideo.com`, `ytimg.com`,
-   `ggpht.com`, `youtubei.googleapis.com` и др.
+1. **YouTube TLS** — `lists\hostlist-youtube.txt` (YouTube, Google, CDN) со своей
+   fake-стратегией (plain fake без `tcp_seq`).
 2. **Discord Media TLS** — `discord.media` на портах `2053, 2083, 2087, 2096, 8443`.
-3. **Общий TLS по hostlist** — Discord, Telegram Web, Cloudflare и остальные
-   домены из `lists\hostlist-nekobhod.txt`.
-4. **Общий TLS по ipset** — IP-подсети из `lists\ipset-nekobhod.txt`.
-5. **Облака TLS по hostlist** — `lists\hostlist-cloud.txt` (GitHub, AWS, Azure,
-   WordPress, хостинги).
-6. **Облака TLS по ipset** — `lists\ipset-cloud.txt` (CloudFront, Akamai, Fastly).
-7. **AI/TikTok TLS** — `lists\hostlist-ai.txt`.
-8. **Игры TLS** — `lists\hostlist-games.txt` (Steam, Epic, Minecraft, моды).
-9. **Steam TLS по ipset** — `lists\ipset-steam.txt`.
-10. **Telegram MTProto** — IP-подсети из `lists\ipset-telegram.txt`.
-11. **HTTP по hostlist** — fake HTTP + fakedsplit.
-12. **HTTP по ipset** — то же для IP-подсетей.
-13. **YouTube QUIC** — fake QUIC initial (UDP 443).
-14. **Общий QUIC по hostlist**.
-15. **Общий QUIC по ipset**.
-16. **Discord Voice / STUN** — UDP `19294-19344`, `50000-50100`, явные порты,
-    fake STUN-пакет Discord.
-17. **HTTP облака** — `lists\hostlist-cloud.txt`.
-18. **HTTP игры** — `lists\hostlist-games.txt`.
-19. **HTTP Steam** — `lists\ipset-steam.txt`.
-20. **Облака QUIC** — по доменам `lists\hostlist-cloud.txt`.
-21. **Облака QUIC по ipset** — по подсетям `lists\ipset-cloud.txt` (Cloudflare,
-    Fastly, CloudFront: Twitch, Discord CDN и другие сайты за этими сетями).
-22. **AI/TikTok QUIC**.
-23. **Modrinth/CurseForge QUIC** — отдельный профиль для HTTP/3 этих CDN.
-24. **Авто-TLS** — домены, которые движок выучил сам (`lists\hostlist-auto.txt`).
-25. **Авто-HTTP** — то же для порта 80.
-26. **Авто-QUIC** — то же для HTTP/3.
+3. **Общий TLS по hostlist** — `hostlist-nekobhod.txt` + `hostlist-cloud.txt` +
+   `hostlist-ai.txt` + `hostlist-games.txt` (Discord, Telegram Web, Cloudflare,
+   GitHub, облака, AI/TikTok, Steam, Epic, Minecraft, Modrinth, CurseForge).
+4. **Общий TLS по ipset** — `ipset-nekobhod.txt` + `ipset-cloud.txt` +
+   `ipset-steam.txt` (Cloudflare, Google, Discord, Telegram, CloudFront,
+   Akamai, Fastly, Valve/Steam).
+5. **Telegram MTProto** — `lists\ipset-telegram.txt` (fake + multisplit).
+6. **HTTP (порт 80)** — `hostlist-nekobhod.txt` + `hostlist-cloud.txt` +
+   `hostlist-games.txt` и `ipset-nekobhod.txt` + `ipset-steam.txt`:
+   fake HTTP + fakedsplit.
+7. **YouTube QUIC** — UDP 443, `hostlist-youtube.txt`, blob `quic_google`.
+8. **Общий QUIC** — UDP 443, `hostlist-nekobhod.txt` + `hostlist-cloud.txt` +
+   `hostlist-ai.txt`, явные домены `modrinth.com`, `curseforge.com`,
+   `forgecdn.net` и `ipset-nekobhod.txt` + `ipset-cloud.txt`.
+9. **Discord Voice / STUN** — UDP `19294-19344`, `50000-50100`, явные порты,
+   fake STUN-пакет Discord.
+10. **Авто-TLS** — домены, которые движок выучил сам (`lists\hostlist-auto.txt`).
+11. **Авто-HTTP** — то же для порта 80.
+12. **Авто-QUIC** — то же для HTTP/3.
 
-Профили 24–26 — это `--hostlist-auto`. Если сайта нет ни в одном списке и три
+Раньше профилей было 26: одинаковые по стратегии (общий TLS по hostlist и по
+ipset, облака, AI, игры, Steam, HTTP, QUIC, Modrinth/CurseForge QUIC)
+объединены в один, потому что `winws2` принимает несколько `--hostlist=` и
+`--ipset=` в одном профиле. Охват не изменился, а классификаций пакетов и
+объектов в движке стало меньше. Списки исключений (`hostlist-exclude.txt`,
+`ipset-exclude.txt`) по-прежнему действуют во всех 12 профилях.
+
+Профили 10–12 — это `--hostlist-auto`. Если сайта нет ни в одном списке и три
 подключения подряд не удались (обрыв или RST; по умолчанию между неудачами не
 больше 60 секунд), движок дописывает домен в `lists\hostlist-auto.txt` и со
 следующего запроса применяет к нему обход.
 Список читается на лету: перезапуск не нужен. Домены из
 `hostlist-exclude.txt` автосписок не трогает. Очистить выученное: `[L]` → `[3]`.
 
-Списки исключений (`hostlist-exclude.txt`, `ipset-exclude.txt`) подключены
-один раз через `--template=h` / `--template=i` и действуют во всех профилях.
 UDP захватывается только на `443` и портах голоса Discord, поэтому игровой
 UDP вообще не попадает в WinDivert.
 
@@ -605,6 +642,9 @@ tools\                  служебные скрипты (strategy-test.ps1, au
                         tg-proxy.ps1, tg-web.ps1, latency.ps1, games.ps1,
                         update.ps1, update-lists.ps1, autofix.ps1, find-engine.ps1,
                         check-vpn.ps1)
+tools\nkb.exe           быстрый helper (.NET Framework 4.x): vpn, status, start,
+                        wait, waitgone, ping, autolists
+tools\nkb.cs            исходник helper (компилируется csc.exe из .NET 4.x)
 tools\tray.exe          трей-иконка (собранный exe, ~30 МБ в памяти)
 tools\tray.cs           исходник трея
 tools\tray.vbs          скрытый запуск трея
@@ -618,8 +658,10 @@ nekobhod.winpid         создаётся при запуске: Windows PID с
 nekobhod.traypid        создаётся треем: PID процесса трей-иконки
 config\update.state     состояние проверки обновлений
 config\lists-update.state  SHA-256 обновлённых блоков списков
+config\autotune.state   стратегия, выбранная автоподбором
+config\speedtest.state  стратегия, выбранная замером [S]
 config\autofix.state    что автофикс уже поправил
-config\strategy.state   какая стратегия выбрана и с какими цифрами
+config\nekobhod.conf.bak  предыдущий рабочий конфиг (запасной вариант)
 logs\autofix.log        журнал автофикса
 logs\strategy.log       журнал перебора стратегий
 logs\lists.log          журнал обновления списков
@@ -787,4 +829,4 @@ sub.example.org
 
 ---
 
-*NekoBход v2.5 · собрано для Windows 7 SP1–11 x64 · декабрь 2026*
+*NekoBход v2.6 · собрано для Windows 7 SP1–11 x64 · декабрь 2026*
