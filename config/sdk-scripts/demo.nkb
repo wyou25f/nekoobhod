@@ -1,0 +1,14 @@
+# NekoBhod SDK — пример скрипта (.nkb)
+# Запуск: run{demo.nkb} в SDK-консоли (или NekoSDK.bat "run{demo.nkb}").
+# Строки с # — комментарии; несколько команд можно писать через + или ;.
+
+writehere{Привет из скрипта NekoBhod SDK!}
+say + joy{AR1}
+ver
+
+# Макрос можно объявить прямо в скрипте; $1..$9 — аргументы через |.
+def{ucheba=writehere{Учусь настраивать NekoBход: шаг $1 из $2}}
+ucheba{1|3}
+ucheba{2|3}
+ucheba{3|3}
+undef{ucheba}

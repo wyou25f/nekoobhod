@@ -224,6 +224,36 @@ QUIC-соединений, не меняя саму стратегию обхо�
   адреса через `curl --resolve`), `ui` (`check|banner|header|status|menu|prompt`)
   и спиннер для `wait`/`waitgone`/`ping`.
 
+### Что сделано в v2.8: тонкий пинг, SDK и списки
+
+- **Оптимизация пинга.** `tools\fastping.ps1` — универсальный оптимизатор:
+  получает кандидатов через DNS-over-HTTPS (`1.1.1.1` / `dns.google`, при
+  недоступности — обычный DNS), параллельно проверяет их `curl --resolve`
+  (HTTPS/HTTP: код, TCP, TTFB) или чистым TCP-замером для `host:port`, и
+  закрепляет лучший рабочий IP в `hosts`. Наборы: `github` (GitHub и GitHub
+  Pages), `reddit`, `faceit`, `radmin` (Radmin VPN), `minecraft` (лаунчер,
+  Mojang/Forge/Fabric и `play.cubecraft.net:25565`), `games` (Faceit + Radmin
+  + Minecraft), `discord`, `all`, `custom`. Блоки помечаются
+  `# NekoBhod fast <Набор> begin/end` и `# NekoBhod sdk pin <хост> begin/end`;
+  `unpin` снимает только их, не задевая `autofix`.
+- **В меню** пункт `[G]` → `[5]` запускает оптимизацию (Minecraft, Faceit,
+  Radmin VPN и др.), `[G]` → `[6]` снимает закрепление. `[D]` и `fix-fast.ps1`
+  используют тот же движок для Discord. Замер `[P]` и `[G]` → `[3]` пополнился
+  Reddit, GitHub Pages, Faceit, Radmin VPN, Minecraft и серверами.
+- **NekoBhod SDK.** Пункт `[N]` в меню, `NekoSDK.bat` или
+  `nekobhod.bat --sdk` открывают консоль коротких команд
+  `команда{аргумент}`: `writehere{privet}`, `del{vr}`, `say + joy{AR1}`,
+  последовательности через `+` / `;`, макросы `def{имя=...}`, скрипты `.nkb`,
+  а также `help`, `status`, `ping`, `test`, `opt`, `bench`, `pin`, `unpin`,
+  `add` / `del`, `skip` / `unskip`, `skipip` / `unskipip`, `show`, `autofix`,
+  `lists`. Подробно — [sdk.md](sdk.md).
+- **Списки.** В `hostlist-games.txt` добавлены Faceit, Radmin VPN, Minecraft и
+  серверы; в `ipset-cloud.txt` — диапазоны GitHub/GitHub Pages и Faceit;
+  в `ipset-exclude.txt` — служебные/частные диапазоны из FlowSeal; добавлен
+  авто-источник `flowseal-google` (Google/YouTube) в `hostlist-youtube.txt`.
+- Руководство SDK хранится в `docs\sdk.md`; SDK ведёт журнал `logs\sdk.log`
+  и сохраняет резервные `.bak` перед правкой списков.
+
 ### Автозапуск
 
 Пункт `[A]` включает или выключает автозапуск при входе в Windows. Создаётся
@@ -323,9 +353,22 @@ YouTube-домены (`youtube.com`, `youtu.be`, `googlevideo.com`, `ytimg.com`,
 
 - `[1]` показывает, сколько игровых доменов уже в обходе и чего не хватает;
 - `[2]` добавляет недостающие домены (Riot, EA, Ubisoft, Battle.net, Roblox,
-  Wargaming, HoYoverse, Rockstar) в `lists\hostlist-games.txt` с резервной
-  копией `.bak`; после этого нужен перезапуск `[3]`;
-- `[3]` меряет пинг до игровых сервисов по этапам.
+  Wargaming, HoYoverse, Rockstar, Faceit, Radmin VPN, Minecraft и др.) в
+  `lists\hostlist-games.txt` с резервной копией `.bak`; после этого нужен
+  перезапуск `[3]`;
+- `[3]` меряет пинг до игровых сервисов по этапам (Minecraft, Hypixel,
+  CubeCraft, Faceit, Radmin VPN и др.);
+- `[5]` оптимизирует пинг: для доменов Faceit, Radmin VPN, Minecraft и
+  серверов подбирает самый быстрый рабочий IP (HTTPS-проверка или TCP для
+  `host:port`) и закрепляет его в `hosts`; для `play.cubecraft.net:25565`
+  делается чистый TCP-замер;
+- `[6]` снимает закреплённые быстрые IP (блоки `# NekoBhod fast ...` и
+  `# NekoBhod sdk pin ...`), не затрагивая автофикс.
+
+Те же действия доступны из SDK: `opt{games}`, `bench{games}`, `pin{хост}`,
+`unpin{}`. Наборы `fastping`: `github`, `reddit`, `faceit`, `radmin`,
+`minecraft`, `games`, `discord`, `all`. Перед правкой системного `hosts`
+создаётся резервная копия `logs\hosts.bak`.
 
 Пункт `[P]` показывает, **где именно** теряется время: DNS, TCP (RTT до
 сервера), TLS-рукопожатие или ответ сервера. Это нужно, чтобы не менять
@@ -547,16 +590,17 @@ ESU, старый conhost) или `nkb.exe` отсутствует, включа
 | `[2]` | Останавливает только свой экземпляр (по PID и пути к `winws2.exe`) |
 | `[3]` | Перезапуск |
 | `[4]` | ICMP-пинг YouTube / Discord / Telegram / Google / Cloudflare / 1.1.1.1 |
-| `[5]` | Реальные HTTPS-запросы через `curl`: YouTube, Twitch, Discord, X, Telegram, Google, Cloudflare, OpenAI, GitHub, AWS, WordPress, TikTok, DeepSeek, Qwen, Hugging Face, Modrinth, CurseForge, Steam, Epic, Minecraft, Geode, Geometry Dash. Системный прокси игнорируется |
+| `[5]` | Реальные HTTPS-запросы через `curl`: YouTube, Twitch, Discord, X, Telegram, Google, Cloudflare, OpenAI, GitHub, GitHub Pages, Reddit, AWS, WordPress, TikTok, DeepSeek, Qwen, Hugging Face, Modrinth, CurseForge, Steam, Epic, Minecraft, Hypixel, Faceit, Radmin VPN, Geode, Geometry Dash. Системный прокси игнорируется |
 | `[6]` | Проверка конфига: `winws2 --dry-run`, загрузка списков и файлов |
 | `[7]` | Последние строки `logs\nekobhod.log` |
 | `[8]` | Открыть папку NekoBход |
 | `[9]` | О программе |
+| `[N]` | NekoBhod SDK: короткие команды тонкой настройки (см. [sdk.md](sdk.md)) |
 | `[S]` | Скорость и стратегии: `[1]` замер сайтов, `[2]` перебор стратегий по TCP+TLS+TTFB, `[3]` текущая стратегия |
 | `[X]` | Починить сайт через hosts: `[1]` x.com, `[2]` Modrinth, `[3]` CurseForge. Подбирает рабочий IP Cloudflare, повторный выбор убирает правку |
 | `[D]` | Ускорить Discord: замеряет адреса Cloudflare из DNS, выбирает самый быстрый рабочий и закрепляет его в hosts (обратимо) |
 | `[T]` | Telegram: `[1]` приложение через TgWsProxy, `[2]` браузер через Cloudflare Worker — оба обходят IP-блокировку |
-| `[G]` | Игры: `[1]` покрытие профиля, `[2]` добавить домены, `[3]` пинг, `[4]` исключить IP сервера из обхода |
+| `[G]` | Игры: `[1]` покрытие профиля, `[2]` добавить домены, `[3]` пинг, `[4]` исключить IP сервера из обхода, `[5]` оптимизировать пинг (закрепить быстрые IP), `[6]` снять закрепление |
 | `[P]` | Пинг по этапам: DNS → TCP → TLS → ответ сервера, с вердиктом «кто виноват» |
 | `[F]` | Автофикс: проверяет превью YouTube и Modrinth/CurseForge/Discord/X/GitHub/Twitch/Steam, закрепляет быстрые адреса, исключает проблемные домены из обхода. Подпункты: `[1]` всё, `[2]` журнал, `[3]` сброс, `[4]` только Modrinth, `[5]` только превью YouTube |
 | `[U]` | Проверка обновлений: движок zapret2 (показывает релиз) и TgWsProxy (обновляет по `y`) |
@@ -578,6 +622,8 @@ nekobhod.bat --start     :: запустить и выйти (код 0 — ус�
 nekobhod.bat --stop      :: остановить свой экземпляр
 nekobhod.bat --restart   :: перезапустить
 nekobhod.bat --status    :: RUNNING PID ... или STOPPED
+nekobhod.bat --sdk       :: открыть NekoBhod SDK (с авто-UAC; --no-elevate — без прав)
+NekoSDK.bat              :: то же самое; NekoSDK.bat "команда" выполнит её и выйдет
 ```
 
 `--status` работает без прав администратора. Команды `--start`, `--stop` и
@@ -585,7 +631,8 @@ nekobhod.bat --status    :: RUNNING PID ... или STOPPED
 Это удобно для ярлыков и планировщика задач. Командный режим не рисует меню и
 анимации: вывод — простой ASCII-текст без цветов и управляющих
 последовательностей (коды возврата: 0 — успех, 1 — не запущено/уже запущено,
-2 — нет файлов, 3 — движок не стартовал).
+2 — нет файлов, 3 — движок не стартовал). Исключение — `--sdk`: это
+интерактивная консоль SDK со своими цветами и короткими командами.
 
 Для отладки и скриптов доступны команды самого helper (ASCII-вывод, без
 PowerShell):
@@ -673,7 +720,9 @@ Cloudflare, Fastly и CloudFront периодически меняют подс�
 
 - тянет официальные источники: Cloudflare (`ips-v4`/`ips-v6`), Telegram
   (`cidr.txt`), Google (`goog.json`), CloudFront (`ip-ranges.json`), Fastly
-  (`public-ip-list`) и общий список доменов FlowSeal;
+  (`public-ip-list`) и списки доменов FlowSeal — общий (`flowseal`) и
+  Google/YouTube (`flowseal-google`, в `hostlist-youtube.txt`); служебные и
+  частные диапазоны из FlowSeal лежат в `lists\ipset-exclude.txt`;
 - проверяет каждую строку: только домены и подсети, без `|`, `<`, `>` и
   кавычек; мусор и HTML-страницы ошибок отбрасываются;
 - нормализует и сортирует записи, убирает дубликаты;
@@ -698,11 +747,13 @@ tools\update-lists.ps1 -ResetAuto :: очистить lists\hostlist-auto.txt
 
 ```text
 NekoBход.exe            запускатор с иконкой (запрашивает администратора)
-nekobhod.bat            меню в терминале
+NekoSDK.bat             запуск NekoBhod SDK (авто-UAC или --no-elevate)
+nekobhod.bat            меню в терминале (--sdk открывает SDK)
 nekobhod.ico            иконка кота
 nekobhod-icon.png       превью иконки
 README.md               краткое описание для GitHub
 docs\manual.md          полное руководство (этот файл)
+docs\sdk.md             руководство NekoBhod SDK: грамматика и все команды
 LICENSE                 MIT для обёртки, меню и скриптов
 THIRD-PARTY.md          сторонние компоненты и их лицензии
 winws2.exe              движок zapret2
@@ -723,17 +774,19 @@ lists\                  домены и IP-подсети:
   ipset-telegram.txt      MTProto-подсети Telegram
   ipset-cloud.txt         CloudFront (AWS), AWS/GCP, Akamai, Fastly, Microsoft Edge
   ipset-steam.txt         Valve/Steam (TCP)
-  hostlist-exclude.txt    домены, которые обход не трогает (ведёт автофикс)
-  ipset-exclude.txt       IP серверов, которые обход не трогает (игры, пинг)
+  hostlist-exclude.txt    домены, которые обход не трогает (автофикс и SDK skip)
+  ipset-exclude.txt       IP серверов и диапазоны, которые обход не трогает
+config\sdk-scripts\*.nkb  скрипты NekoBhod SDK (пример demo.nkb)
+config\sdk.macros        макросы SDK (создаётся при def; локальный файл)
 lua\                    Lua-библиотеки zapret
 files\fake\             fake-пейлоады (TLS/QUIC/HTTP и др.)
 windivert.filter\       raw-фильтры WinDivert
 logs\                   журналы (stdout и stderr движка)
 tools\                  служебные скрипты (strategy-test.ps1, autotune.ps1,
                         speedtest.ps1, autostart.ps1, fix-x.ps1, fix-fast.ps1,
-                        tg-proxy.ps1, tg-web.ps1, latency.ps1, games.ps1,
-                        update.ps1, update-lists.ps1, autofix.ps1, find-engine.ps1,
-                        check-vpn.ps1)
+                        fastping.ps1, sdk.ps1, tg-proxy.ps1, tg-web.ps1,
+                        latency.ps1, games.ps1, update.ps1, update-lists.ps1,
+                        autofix.ps1, find-engine.ps1, check-vpn.ps1)
 tools\nkb.exe           быстрый helper (.NET Framework 4.x): vpn, status, start,
                         wait, waitgone, ping, autolists, vt, sleep, probe, ui
 tools\nkb.cs            исходник helper (компилируется csc.exe из .NET 4.x)
@@ -754,7 +807,9 @@ config\autotune.state   стратегия, выбранная автоподб�
 config\speedtest.state  стратегия, выбранная замером [S]
 config\autofix.state    что автофикс уже поправил
 config\nekobhod.conf.bak  предыдущий рабочий конфиг (запасной вариант)
+logs\sdk.log             журнал NekoBhod SDK
 logs\autofix.log        журнал автофикса
+logs\hosts.bak          резервная копия hosts перед правкой (fastping/автофикс)
 logs\strategy.log       журнал перебора стратегий
 logs\lists.log          журнал обновления списков
 logs\startup.log        трассировка запуска: какой пункт меню выбран и что было дальше
@@ -930,4 +985,4 @@ sub.example.org
 
 ---
 
-*NekoBход v2.7 · собрано для Windows 7 SP1–11 x64 · декабрь 2026*
+*NekoBход v2.8 · собрано для Windows 7 SP1–11 x64 · декабрь 2026*

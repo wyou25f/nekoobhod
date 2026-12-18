@@ -76,6 +76,13 @@
 # === FASTLY (IPv6) ===
 2a04:4e40::/32
 2a04:4e42::/32
+#
+# === GITHUB / GITHUB PAGES / FACEIT ===
+# GitHub Pages и ассеты (Fastly) — ускорение загрузки страниц
+# GitHub (140.82.112.0/20) и Faceit (193.41.200.0/24).
+140.82.112.0/20
+185.199.108.0/22
+193.41.200.0/24
 
 # >>> NekoBhod auto: cloudfront-v4 (source: https://ip-ranges.amazonaws.com/ip-ranges.json; updated: 2026-12-16 07:52)
 3.10.17.128/25

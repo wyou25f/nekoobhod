@@ -9,7 +9,7 @@
 #
 # Что делает:
 #   * тянет официальные источники (Cloudflare, Telegram, Google, CloudFront,
-#     Fastly) и общий список доменов FlowSeal;
+#     Fastly) и списки доменов FlowSeal (общий + Google/YouTube);
 #   * проверяет каждую строку: только домены и подсети, без |, <, >, кавычек;
 #   * пишет данные в файлы lists\... между маркерами "NekoBhod auto";
 #   * хранит SHA-256 каждого блока в config\lists-update.state;
@@ -225,6 +225,7 @@ $googleUrl     = 'https://www.gstatic.com/ipranges/goog.json'
 $telegramUrl   = 'https://core.telegram.org/resources/cidr.txt'
 $fastlyUrl     = 'https://api.fastly.com/public-ip-list'
 $flowsealUrl   = 'https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/main/lists/list-general.txt'
+$flowsealGoogleUrl = 'https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/main/lists/list-google.txt'
 
 $specs = @(
     @{ Name = 'cloudflare-v4'; Url = 'https://www.cloudflare.com/ips-v4'; Target = 'ipset-nekobhod.txt'; Type = 'ipset'; Family = 4; Min = 5 },
@@ -237,7 +238,8 @@ $specs = @(
     @{ Name = 'cloudfront-v6'; Url = $cloudFrontUrl; Target = 'ipset-cloud.txt'; Type = 'aws-cloudfront'; Family = 6; Min = 2 },
     @{ Name = 'fastly-v4'; Url = $fastlyUrl; Target = 'ipset-cloud.txt'; Type = 'fastly'; Family = 4; Min = 10 },
     @{ Name = 'fastly-v6'; Url = $fastlyUrl; Target = 'ipset-cloud.txt'; Type = 'fastly'; Family = 6; Min = 1 },
-    @{ Name = 'flowseal-general'; Url = $flowsealUrl; Target = 'hostlist-nekobhod.txt'; Type = 'domain'; Family = 0; Min = 20 }
+    @{ Name = 'flowseal-general'; Url = $flowsealUrl; Target = 'hostlist-nekobhod.txt'; Type = 'domain'; Family = 0; Min = 20 },
+    @{ Name = 'flowseal-google'; Url = $flowsealGoogleUrl; Target = 'hostlist-youtube.txt'; Type = 'domain'; Family = 0; Min = 12 }
 )
 
 # ---------------------------------------------------------------- ResetAuto

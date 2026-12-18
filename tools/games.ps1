@@ -2,11 +2,14 @@
     [switch]$Ping,
     [switch]$Coverage,
     [switch]$Status,
+    [switch]$Optimize,
+    [switch]$Unpin,
     [string]$Exclude = ''
 )
 
 # Игровой профиль NekoBход: следит, чтобы самые ходовые игровые домены были в
-# обходе, и меряет пинг до игровых сервисов. Игровой UDP-трафик движок даже не
+# обходе, меряет пинг до игровых сервисов и оптимизирует его закреплением
+# быстрых IP (Faceit, Radmin VPN, Minecraft). Игровой UDP-трафик движок даже не
 # захватывает: --wf-udp-out ограничен 443 и голосом Discord, поэтому CS,
 # Fortnite и Minecraft идут мимо обхода с нулевой добавленной задержкой.
 
@@ -33,7 +36,15 @@ $domains = @(
     # HoYoverse
     'hoyoverse.com', 'mihoyo.com',
     # Rockstar
-    'rockstargames.com'
+    'rockstargames.com',
+    # Faceit
+    'faceit.com', 'faceit-cdn.net', 'faceit.gg',
+    # Radmin VPN
+    'radmin-vpn.com', 'radmin.com',
+    # Minecraft: лаунчер, загрузки и популярные серверы
+    'launchermeta.mojang.com', 'launchercontent.mojang.com', 'assets.mojang.com',
+    'api.minecraftservices.com', 'piston-meta.mojang.com',
+    'hypixel.net', 'cubecraft.net', 'hivemc.com'
 )
 
 function Write-Step([string]$text) {
@@ -105,6 +116,21 @@ if ($Status -or (-not $Ping -and -not $Coverage)) {
             Write-Step 'если пинг игры вырос — добавьте IP сервера: пункт [G] -> [4]'
         }
     }
+    $fp = Join-Path $PSScriptRoot 'fastping.ps1'
+    if (Test-Path $fp) {
+        $gState = ''
+        try {
+            $out = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $fp -Action status -Set games 2>$null)
+            if ($out.Count -gt 0) { $gState = ([string]$out[0]).Trim() }
+        } catch { $gState = '' }
+        Write-Host ''
+        if ($gState -like 'FIXED*') {
+            Write-Step ('быстрые IP закреплены (Faceit/Radmin/Minecraft): ' + $gState)
+            Write-Step 'снять закрепление: пункт [G] -> [6]'
+        } else {
+            Write-Step 'быстрые IP ещё не закреплены: пункт [G] -> [5] (точечная оптимизация пинга)'
+        }
+    }
     Write-Host ''
     exit 0
 }
@@ -112,6 +138,36 @@ if ($Status -or (-not $Ping -and -not $Coverage)) {
 if ($Ping) {
     & (Join-Path $PSScriptRoot 'latency.ps1') -Set games
     exit $LASTEXITCODE
+}
+
+if ($Optimize) {
+    $fp = Join-Path $PSScriptRoot 'fastping.ps1'
+    if (-not (Test-Path $fp)) {
+        Write-Step 'Не найден tools\fastping.ps1 — оптимизация пинга недоступна.'
+        exit 2
+    }
+    & $fp -Action apply -Set games
+    $code = $LASTEXITCODE
+    if ($code -eq 5) {
+        Write-Step 'Нужны права администратора (запустите NekoBhod от имени администратора).'
+    } elseif ($code -eq 3) {
+        Write-Step 'Сначала включите обход: пункт [1] в главном меню.'
+    }
+    exit $code
+}
+
+if ($Unpin) {
+    $fp = Join-Path $PSScriptRoot 'fastping.ps1'
+    if (-not (Test-Path $fp)) {
+        Write-Step 'Не найден tools\fastping.ps1.'
+        exit 2
+    }
+    & $fp -Action remove -Set games
+    $code = $LASTEXITCODE
+    if ($code -eq 5) {
+        Write-Step 'Нужны права администратора (запустите NekoBhod от имени администратора).'
+    }
+    exit $code
 }
 
 if ($Coverage) {

@@ -2,15 +2,19 @@
 ================
 
 hostlist-nekobhod.txt  — общие домены (Discord, Telegram, Cloudflare, X, Wikipedia, ...)
-hostlist-youtube.txt   — домены YouTube и Google (отдельная стратегия)
+hostlist-youtube.txt   — домены YouTube и Google (отдельная стратегия; + FlowSeal Google)
 hostlist-cloud.txt     — GitHub/GitLab, AWS, Azure, Google Cloud, хостинги, WordPress, PHP
-hostlist-games.txt     — Steam, Epic Games, Minecraft, Modrinth, CurseForge, Forge/Fabric
+hostlist-games.txt     — Steam, Epic Games, Minecraft, Modrinth, CurseForge, Forge/Fabric,
+                         Faceit, Radmin VPN, популярные Minecraft-серверы
 hostlist-ai.txt        — TikTok, DeepSeek, Qwen/Alibaba, Hugging Face
 hostlist-auto.txt      — домены, которые движок выучил сам (--hostlist-auto)
+hostlist-exclude.txt   — домены, исключённые из обхода (автофикс и SDK skip)
 ipset-nekobhod.txt     — общие IP-подсети (Cloudflare, Google, Discord, Telegram)
 ipset-telegram.txt     — IP-подсети Telegram (MTProto)
-ipset-cloud.txt        — CloudFront (AWS), крупные блоки AWS/GCP, Akamai, Fastly, Microsoft Edge
+ipset-cloud.txt        — CloudFront (AWS), крупные блоки AWS/GCP, Akamai, Fastly, Microsoft Edge,
+                         GitHub/GitHub Pages, Faceit
 ipset-steam.txt        — Valve/Steam (только TCP, игровой UDP не затрагивается)
+ipset-exclude.txt      — IP и подсети, исключённые из обхода (игры, служебные/частные диапазоны)
 
 Правила:
   * одна запись на строку;
@@ -21,8 +25,9 @@ ipset-steam.txt        — Valve/Steam (только TCP, игровой UDP н�
   * в ipset используется формат CIDR, IPv4 и IPv6.
 
 Автообновление:
-  Источники: Cloudflare, Telegram, Google, CloudFront (AWS), Fastly и общий
-  список доменов FlowSeal. В файлах они лежат между маркерами
+  Источники: Cloudflare, Telegram, Google, CloudFront (AWS), Fastly и списки
+  доменов FlowSeal: общий (flowseal, в хостлистах) и Google/YouTube
+  (flowseal-google, в hostlist-youtube.txt). В файлах они лежат между маркерами
   "# >>> NekoBhod auto: <имя>" и "# <<< NekoBhod auto: <имя>".
   Этот блок заменяется целиком, всё остальное в файле сохраняется.
   Обновить: меню [L] -> [1]. Проверить хэши: [L] -> [2].

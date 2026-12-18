@@ -304,29 +304,37 @@ function Set-HostsPins([hashtable]$pins) {
 function Read-Exclude {
     $all = @{}
     $extra = @{}
+    $manual = New-Object System.Collections.Generic.List[string]
     if (Test-Path $excludeFile) {
-        $section = 'base'
+        $section = 'manual'
         foreach ($line in [IO.File]::ReadAllLines($excludeFile)) {
             $t = $line.Trim()
             if ($t -match '^#\s*---\s*added by autofix') { $section = 'extra'; continue }
             if ($t -match '^#\s*---\s*baseline') { $section = 'base'; continue }
+            if ($t -match '^#\s*---') { $section = 'manual'; continue }
             if (-not $t -or $t.StartsWith('#')) { continue }
             $d = $t.ToLower()
             $all[$d] = $true
             if ($section -eq 'extra') { $extra[$d] = $true }
+            elseif ($section -ne 'base') { if (-not $manual.Contains($d)) { $manual.Add($d) } }
         }
     }
     foreach ($d in $baseline) { $all[$d] = $true }
-    return [pscustomobject]@{ All = $all; Extra = $extra }
+    return [pscustomobject]@{ All = $all; Extra = $extra; Manual = $manual }
 }
 
 function Save-Exclude([hashtable]$extra) {
-    $lines = @(
-        '# NekoBhod: domains excluded from desync by autofix (comments are ignored).',
-        '# Empty by default: Modrinth and CurseForge are bypassed, not excluded.',
-        '# --- added by autofix ---'
-    )
-    foreach ($k in ($extra.Keys | Sort-Object)) { $lines += $k }
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('# NekoBhod: domains excluded from desync by autofix (comments are ignored).')
+    $lines.Add('# Empty by default: Modrinth and CurseForge are bypassed, not excluded.')
+    $lines.Add('# --- added by autofix ---')
+    foreach ($k in ($extra.Keys | Sort-Object)) { $lines.Add($k) }
+    # Ручные исключения и исключения из NekoBhod SDK не теряем при перезаписи.
+    $manual = @($exclude.Manual | Where-Object { $_ -and -not $extra.ContainsKey($_) } | Select-Object -Unique)
+    if ($manual.Count -gt 0) {
+        $lines.Add('# --- NekoBhod SDK / manual ---')
+        foreach ($m in $manual) { $lines.Add($m) }
+    }
     [IO.File]::WriteAllLines($excludeFile, $lines, (New-Object Text.UTF8Encoding($false)))
 }
 

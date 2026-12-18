@@ -10,7 +10,9 @@ nekobhod.traypid
 # Local backups and working copies
 config/*.bak
 config/*.old
+config/sdk.macros
 *.backup
+lists/*.bak
 
 # Downloaded at runtime by [T] Telegram
 tools/tgws/

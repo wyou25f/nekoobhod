@@ -65,6 +65,11 @@ if /I "%~1"=="--status" (
   shift
   goto parse_args
 )
+if /I "%~1"=="--sdk" (
+  set "ACTION=sdk"
+  shift
+  goto parse_args
+)
 rem Неизвестный аргумент: пропускаем, чтобы не ломать запуск двойным щелчком.
 shift
 goto parse_args
@@ -76,6 +81,22 @@ if "%NOELEV%"=="1" goto after_admin
 if /I "%ACTION%"=="status" goto after_admin
 fltmc >nul 2>&1
 if not errorlevel 1 goto after_admin
+if /I "%ACTION%"=="sdk" (
+  echo.
+  echo   Для SDK нужны права администратора ^(hosts, списки, движок^).
+  echo   Сейчас откроется запрос UAC. Нажмите "Да".
+  echo   Запуск без прав: nekobhod.bat --sdk --no-elevate
+  echo.
+  set "SELF=%~f0"
+  set "SELFDIR=%~dp0"
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath $env:SELF -WorkingDirectory $env:SELFDIR -ArgumentList '--elevated --sdk' -Verb RunAs"
+  if errorlevel 1 (
+    echo.
+    echo   Не удалось получить права администратора.
+    echo   Запустите nekobhod.bat --sdk --no-elevate или откройте cmd от имени администратора.
+  )
+  exit /b
+)
 if defined ACTION (
   echo.
   echo   Для команды --%ACTION% нужны права администратора.
@@ -112,6 +133,7 @@ if /I "%ACTION%"=="start" goto cli_start
 if /I "%ACTION%"=="stop" goto cli_stop
 if /I "%ACTION%"=="restart" goto cli_restart
 if /I "%ACTION%"=="status" goto cli_status
+if /I "%ACTION%"=="sdk" goto cli_sdk
 goto menu
 
 :cli_start
@@ -141,6 +163,15 @@ if "%RUNNING%"=="1" (
 )
 echo STOPPED
 exit /b 1
+
+:cli_sdk
+if not exist "%ROOT%tools\sdk.ps1" (
+  echo   Не найден tools\sdk.ps1 — SDK-консоль недоступна.
+  exit /b 2
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\sdk.ps1"
+set "RC=!ERRORLEVEL!"
+exit /b !RC!
 
 rem ======================================================================
 rem  ГЛАВНОЕ МЕНЮ
@@ -174,6 +205,7 @@ echo   ^|  [L]  Списки: обновить и проверить            
 echo   ^|  [K]  Трей-иконка (вкл/выкл)                                      ^|
 echo   ^|  [T]  Telegram (приложение, браузер)                              ^|
 echo   ^|  [A]  Автозапуск при входе (вкл/выкл)                             ^|
+echo   ^|  [N]  SDK-консоль: тонкая настройка                               ^|
 echo   ^|  [0]  Выход                                                       ^|
 echo   +-------------------------------------------------------------------+
 echo.
@@ -218,14 +250,15 @@ if /I "%MENUCHOICE%"=="L" goto do_lists
 if /I "%MENUCHOICE%"=="K" goto do_tray
 if /I "%MENUCHOICE%"=="T" goto do_telegram
 if /I "%MENUCHOICE%"=="A" goto do_autostart
+if /I "%MENUCHOICE%"=="N" goto do_sdk
 if "%MENUCHOICE%"=="0" goto do_exit
 echo.
 if "!UI_VT!"=="1" goto menu_bad_vt
-echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F или A.
+echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F, A или N.
 timeout /t 1 >nul 2>&1
 goto menu
 :menu_bad_vt
-echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F или A.
+echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F, A или N.
 timeout /t 1 >nul 2>&1
 goto menu
 
@@ -300,7 +333,7 @@ if "!RUNNING!"=="0" (
 )
 echo   Проверка HTTPS-доступа через curl (реальный запрос):
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$curl=Join-Path $env:SystemRoot 'System32\curl.exe'; $urls=@(@{n='YouTube';u='https://www.youtube.com/generate_204'},@{n='Twitch';u='https://www.twitch.tv'},@{n='Discord';u='https://discord.com/api/v10/gateway'},@{n='X/Twitter';u='https://x.com'},@{n='Telegram';u='https://telegram.org'},@{n='Google';u='https://www.google.com/generate_204'},@{n='Cloudflare';u='https://www.cloudflare.com/cdn-cgi/trace'},@{n='OpenAI';u='https://chatgpt.com'},@{n='GitHub';u='https://github.com'},@{n='AWS';u='https://aws.amazon.com'},@{n='WordPress';u='https://wordpress.org'},@{n='TikTok';u='https://www.tiktok.com'},@{n='DeepSeek';u='https://chat.deepseek.com'},@{n='Qwen';u='https://chat.qwen.ai'},@{n='HuggingFace';u='https://huggingface.co'},@{n='Modrinth';u='https://modrinth.com'},@{n='CurseForge';u='https://www.curseforge.com'},@{n='Steam';u='https://store.steampowered.com'},@{n='Epic';u='https://www.epicgames.com'},@{n='Minecraft';u='https://minecraft.net'},@{n='Geode';u='https://geode-sdk.org'},@{n='GeometryDash';u='https://www.boomlings.com'}); foreach($x in $urls){$code=& $curl --ssl-no-revoke --noproxy '*' -s -o NUL -w '%%{http_code}' --connect-timeout 6 --max-time 12 $x.u 2>$null; $ok=($code -match '^[1-5][0-9][0-9]$'); if($ok){$st='OK'}else{$st='FAIL'}; Write-Host ('  {0,-12} {1,-4} HTTP {2}' -f $x.n,$st,$code)}"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$curl=Join-Path $env:SystemRoot 'System32\curl.exe'; $urls=@(@{n='YouTube';u='https://www.youtube.com/generate_204'},@{n='Twitch';u='https://www.twitch.tv'},@{n='Discord';u='https://discord.com/api/v10/gateway'},@{n='X/Twitter';u='https://x.com'},@{n='Telegram';u='https://telegram.org'},@{n='Google';u='https://www.google.com/generate_204'},@{n='Cloudflare';u='https://www.cloudflare.com/cdn-cgi/trace'},@{n='OpenAI';u='https://chatgpt.com'},@{n='GitHub';u='https://github.com'},@{n='GitHub Pages';u='https://pages.github.com'},@{n='Reddit';u='https://www.reddit.com'},@{n='AWS';u='https://aws.amazon.com'},@{n='WordPress';u='https://wordpress.org'},@{n='TikTok';u='https://www.tiktok.com'},@{n='DeepSeek';u='https://chat.deepseek.com'},@{n='Qwen';u='https://chat.qwen.ai'},@{n='HuggingFace';u='https://huggingface.co'},@{n='Modrinth';u='https://modrinth.com'},@{n='CurseForge';u='https://www.curseforge.com'},@{n='Steam';u='https://store.steampowered.com'},@{n='Epic';u='https://www.epicgames.com'},@{n='Minecraft';u='https://minecraft.net'},@{n='Hypixel';u='https://hypixel.net'},@{n='Faceit';u='https://www.faceit.com'},@{n='Radmin VPN';u='https://www.radmin-vpn.com'},@{n='Geode';u='https://geode-sdk.org'},@{n='GeometryDash';u='https://www.boomlings.com'}); foreach($x in $urls){$code=& $curl --ssl-no-revoke --noproxy '*' -s -o NUL -w '%%{http_code}' --connect-timeout 6 --max-time 12 $x.u 2>$null; $ok=($code -match '^[1-5][0-9][0-9]$'); if($ok){$st='OK'}else{$st='FAIL'}; Write-Host ('  {0,-12} {1,-4} HTTP {2}' -f $x.n,$st,$code)}"
 echo.
 echo   Любой HTTP-код означает, что соединение дошло до сервера.
 echo   FAIL означает, что соединение не установилось.
@@ -387,7 +420,7 @@ goto menu
 cls
 call :banner
 echo.
-echo   NekoBход v2.7 — уютный терминальный запуск обхода DPI для Windows.
+echo   NekoBход v2.8 — уютный терминальный запуск обхода DPI для Windows.
 echo.
 echo   Движок:      zapret2 / winws2 (bol-van)
 echo   Драйвер:     WinDivert
@@ -395,13 +428,18 @@ echo   Назначение:  YouTube, Discord, Telegram, Cloudflare, Google,
 echo                Wikipedia, облака и хостинги, GitHub, TikTok,
 echo                нейросети, Steam, Epic Games, Minecraft и моды.
 echo.
-echo   Что нового в v2.7:
-echo     - Превью YouTube: автофикс [F] подбирает рабочий адрес i.ytimg.com,
-echo       s.ytimg.com, yt3.ggpht.com и закрепляет его в hosts. Если картинки
-echo       не грузятся — [F], затем [1] или [5], после этого Ctrl+F5 в браузере.
-echo     - Новое меню: пурпурная «уютная» тема, плавное появление баннера и
-echo       спиннер запуска; на Windows 7 без VT — простой текстовый вид.
-echo       Командный режим (--start/--stop/--status/--restart) без анимаций.
+echo   Что нового в v2.8:
+echo     - Тонкая оптимизация пинга [G] ^> [5]: самый быстрый рабочий IP для
+echo       GitHub, GitHub Pages, Reddit, Faceit, Radmin VPN, Minecraft и
+echo       серверов закрепляется в hosts (HTTPS/TCP + DNS-over-HTTPS).
+echo     - NekoBhod SDK [N]: короткие команды writehere{privet}, del{vr},
+echo       say + joy{AR1}, макросы, скрипты .nkb, ping/opt/pin/add/skip/show.
+echo       Отдельный запуск: NekoSDK.bat или nekobhod.bat --sdk.
+echo     - Списки: домены FlowSeal Google/YouTube, Faceit, Radmin VPN,
+echo       Minecraft-серверы; IP-диапазоны GitHub Pages и Faceit; приватные
+echo       диапазоны из FlowSeal исключены из обхода.
+echo     - Замер [P] знает Reddit, GitHub Pages, Faceit, Radmin VPN, Minecraft
+echo       и серверы; в [G] добавлены оптимизация пинга и снятие.
 echo.
 echo   Windows:
 echo     - Windows 7 SP1 x64: нужны ESU-обновления или WinDivert 2.2.0-C
@@ -412,13 +450,15 @@ echo.
 echo   Файлы:
 echo     config\nekobhod.conf     — стратегия и параметры
 echo     config\nekobhod.template.conf — шаблон, из него [S] собирает конфиг
+echo     config\sdk.macros        — макросы NekoBhod SDK
 echo     lists\ipset-*.txt        — IP-подсети (Cloudflare/Google/CDN/Steam)
 echo     lists\hostlist-*.txt     — домены (общие, YouTube, облака, игры, AI)
 echo     lists\hostlist-auto.txt  — домены, которые обход выучил сам
 echo     logs\nekobhod.log        — журнал работы
 echo.
 echo   Обновление списков: пункт [L] (Cloudflare, Telegram, Google,
-echo   CloudFront, Fastly, FlowSeal). При запуске [1] — не чаще раза в 7 дней.
+echo   CloudFront, Fastly, FlowSeal: общий и Google/YouTube).
+echo   При запуске [1] — не чаще раза в 7 дней.
 echo.
 echo   Важно:
 echo     - WinDivert может реагировать антивирус. Добавьте папку в исключения.
@@ -659,11 +699,14 @@ if not exist "%ROOT%tools\games.ps1" (
 echo   Игровой профиль: проверяет, что игровые сервисы в обходе, и меряет
 echo   пинг до их серверов. UDP игр (CS, Fortnite, Minecraft) движок не
 echo   трогает специально: вставка пакетов в UDP добавляет задержку.
+echo   Оптимизация пинга закрепляет один быстрый IP для доменов сервисов.
 echo.
 echo   [1]  Статус профиля и покрытие доменов
 echo   [2]  Добавить недостающие игровые домены
 echo   [3]  Пинг до игровых серверов
 echo   [4]  Не трогать IP сервера (исключить из обхода)
+echo   [5]  Оптимизировать пинг: закрепить быстрые IP (Faceit/Radmin/MC)
+echo   [6]  Снять закрепление быстрых IP
 echo   [0]  Назад
 echo.
 set "GCHOICE="
@@ -674,6 +717,8 @@ if "%GCHOICE%"=="1" goto do_games_status
 if "%GCHOICE%"=="2" goto do_games_add
 if "%GCHOICE%"=="3" goto do_games_ping
 if "%GCHOICE%"=="4" goto do_games_exclude
+if "%GCHOICE%"=="5" goto do_games_opt
+if "%GCHOICE%"=="6" goto do_games_unopt
 if "%GCHOICE%"=="0" goto menu
 goto do_games
 
@@ -709,6 +754,18 @@ if not defined GIP goto do_games
 powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\games.ps1" -Exclude "!GIP!"
 echo.
 echo   Чтобы исключение заработало, перезапустите обход: пункт [3].
+echo.
+pause
+goto do_games
+
+:do_games_opt
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\games.ps1" -Optimize
+echo.
+pause
+goto do_games
+
+:do_games_unopt
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\games.ps1" -Unpin
 echo.
 pause
 goto do_games
@@ -760,7 +817,8 @@ if not exist "%ROOT%tools\update-lists.ps1" (
   goto menu
 )
 echo   Списки обновляются из официальных источников: Cloudflare, Telegram,
-echo   Google, CloudFront (AWS), Fastly и общий список доменов FlowSeal.
+echo   Google, CloudFront (AWS), Fastly и списки доменов FlowSeal
+echo   (общий и Google/YouTube).
 echo   Каждая строка проверяется: только домены и подсети, без посторонних
 echo   символов. Ручные правки в файлах сохраняются.
 echo.
@@ -997,6 +1055,19 @@ if /I "!ASTATE:~0,9!"=="INSTALLED" (
 )
 echo.
 echo   Управление: Планировщик задач Windows - задача "NekoBhod".
+echo.
+pause
+goto menu
+
+:do_sdk
+cls
+if not exist "%ROOT%tools\sdk.ps1" (
+  echo   Не найден tools\sdk.ps1 — SDK-консоль недоступна.
+  echo.
+  pause
+  goto menu
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\sdk.ps1"
 echo.
 pause
 goto menu

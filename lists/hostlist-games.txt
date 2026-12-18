@@ -11,12 +11,21 @@ sessionserver.mojang.com
 piston-data.mojang.com
 piston-meta.mojang.com
 launcher.mojang.com
+launchermeta.mojang.com
+launchercontent.mojang.com
+assets.mojang.com
 libraries.minecraft.net
 resources.download.minecraft.net
 textures.minecraft.net
 api.minecraftservices.com
 minecraft.azureedge.net
 bedrock.azureedge.net
+#
+# === MINECRAFT: ПОПУЛЯРНЫЕ СЕРВЕРЫ ===
+# Поддомены (mc.hypixel.net, play.cubecraft.net, play.hivemc.com) покрыты.
+hypixel.net
+cubecraft.net
+hivemc.com
 #
 # === MINECRAFT: FORGE / FABRIC / OPTIFINE ===
 minecraftforge.net
@@ -100,3 +109,12 @@ wargaming.net
 hoyoverse.com
 mihoyo.com
 rockstargames.com
+
+# === FACEIT ===
+faceit.com
+faceit-cdn.net
+faceit.gg
+#
+# === RADMIN VPN ===
+radmin-vpn.com
+radmin.com

@@ -31,3 +31,28 @@ fonts.gstatic.com
 www.gstatic.com
 play.google.com
 gmail.com
+
+# >>> NekoBhod auto: flowseal-google (source: https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/main/lists/list-google.txt; updated: 2026-12-18 13:41)
+fonts.googleapis.com
+google.ru
+googlevideo.com
+jnn-pa.googleapis.com
+play.google.com
+stable.dl2.discordapp.net
+wide-youtube.l.google.com
+www.gstatic.com
+youtu.be
+youtube-nocookie.com
+youtube-ui.l.google.com
+youtube.com
+youtube.googleapis.com
+youtubeembeddedplayer.googleapis.com
+youtubei.googleapis.com
+youtubekids.com
+yt-video-upload.l.google.com
+yt3.ggpht.com
+yt3.googleusercontent.com
+yt4.ggpht.com
+ytimg.com
+ytimg.l.google.com
+# <<< NekoBhod auto: flowseal-google

@@ -26,6 +26,12 @@ $targets = if ($Set -eq 'games') {
         @{ n = 'Epic API'; u = 'https://api.epicgames.dev/' },
         @{ n = 'Riot auth'; u = 'https://auth.riotgames.com/' },
         @{ n = 'Minecraft'; u = 'https://api.minecraftservices.com/' },
+        @{ n = 'MC launcher'; u = 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json' },
+        @{ n = 'Minecraft.net'; u = 'https://www.minecraft.net/' },
+        @{ n = 'Hypixel'; u = 'https://hypixel.net/' },
+        @{ n = 'CubeCraft'; u = 'https://www.cubecraft.net/' },
+        @{ n = 'Faceit'; u = 'https://www.faceit.com/' },
+        @{ n = 'Radmin VPN'; u = 'https://www.radmin-vpn.com/' },
         @{ n = 'Roblox'; u = 'https://www.roblox.com/' },
         @{ n = 'Battle.net'; u = 'https://eu.actual.battle.net/' }
     )
@@ -38,6 +44,8 @@ $targets = if ($Set -eq 'games') {
         @{ n = 'Cloudflare'; u = 'https://1.1.1.1/' },
         @{ n = 'X (Twitter)'; u = 'https://x.com/' },
         @{ n = 'GitHub'; u = 'https://github.com/' },
+        @{ n = 'GitHub Pages'; u = 'https://pages.github.com/' },
+        @{ n = 'Reddit'; u = 'https://www.reddit.com/' },
         @{ n = 'Steam'; u = 'https://store.steampowered.com/' },
         @{ n = 'Telegram Web'; u = 'https://web.telegram.org/' }
     )
@@ -129,7 +137,11 @@ if ($slowest) {
         Write-Host '  обход и смена IP тут не помогут, сервер сам так отвечает.'
     } elseif ($slowest.Row.Tls -gt 150) {
         Write-Host '  Основная доля — TLS-рукопожатие: сервер/CDN далеко.'
-        Write-Host '  Для Cloudflare-сервисов помогает [D] (быстрые IP), для CDN — ничего.'
+        if ($Set -eq 'games') {
+            Write-Host '  Для Cloudflare/Faceit/Radmin помогает [G] -> [5] (быстрые IP), для CDN — ничего.'
+        } else {
+            Write-Host '  Для Cloudflare/GitHub/Reddit помогает [D] или [G] -> [5] (быстрые IP), для CDN — ничего.'
+        }
     } elseif ($slowest.Row.Tcp -gt 150) {
         Write-Host '  Основная доля — сам маршрут: до сервера далеко по сети.'
         Write-Host '  Повторные запросы (keep-alive) будут заметно быстрее первого.'
