@@ -4,7 +4,11 @@ chcp 65001 >nul 2>&1
 title NekoBход · DPI bypass terminal
 mode con: cols=100 lines=46 >nul 2>&1
 cd /d "%~dp0"
-color 0B
+color 07
+set "UI_VT=0"
+set "UI_ANIM=0"
+set "BANNER_PLAYED=0"
+set "MENU_PLAYED=0"
 
 set "ROOT=%~dp0"
 set "EXE=%ROOT%winws2.exe"
@@ -95,6 +99,7 @@ exit /b
 
 :after_admin
 if defined ACTION goto cli_dispatch
+call :ui_init
 cls
 call :getpid
 goto menu
@@ -144,8 +149,10 @@ rem ======================================================================
 call :getpid
 cls
 call :banner
+echo.
 call :statusline
 echo.
+if "!UI_VT!"=="1" goto menu_vt
 echo   +---------------------------- ДЕЙСТВИЯ -----------------------------+
 echo   ^|  [1]  Запустить обход                                             ^|
 echo   ^|  [2]  Остановить обход                                            ^|
@@ -172,8 +179,24 @@ echo   +-------------------------------------------------------------------+
 echo.
 set "MENUCHOICE="
 set /p "MENUCHOICE=   Выберите пункт: "
+goto menu_after_choice
+
+:menu_vt
+if "!MENU_PLAYED!"=="0" goto menu_vt_anim
+"%NKB%" ui menu
+goto menu_vt_prompt
+:menu_vt_anim
+set "MENU_PLAYED=1"
+"%NKB%" ui menu anim
+:menu_vt_prompt
+"%NKB%" ui prompt
+set "MENUCHOICE="
+set /p "MENUCHOICE="
+
+:menu_after_choice
 if not defined MENUCHOICE goto menu
 set "MENUCHOICE=%MENUCHOICE: =%"
+if not defined MENUCHOICE goto menu
 >>"%ROOT%logs\startup.log" echo [%DATE% %TIME%] menu=%MENUCHOICE%
 if "%MENUCHOICE%"=="1" goto do_start
 if "%MENUCHOICE%"=="2" goto do_stop
@@ -197,6 +220,11 @@ if /I "%MENUCHOICE%"=="T" goto do_telegram
 if /I "%MENUCHOICE%"=="A" goto do_autostart
 if "%MENUCHOICE%"=="0" goto do_exit
 echo.
+if "!UI_VT!"=="1" goto menu_bad_vt
+echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F или A.
+timeout /t 1 >nul 2>&1
+goto menu
+:menu_bad_vt
 echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F или A.
 timeout /t 1 >nul 2>&1
 goto menu
@@ -239,8 +267,16 @@ echo.
 call :check_env
 echo   Проверка ICMP-пинга (может быть запрещён на некоторых сетях):
 echo.
-if exist "%NKB%" "%NKB%" ping
-if not exist "%NKB%" powershell -NoProfile -ExecutionPolicy Bypass -Command "$hosts=@('youtube.com','discord.com','telegram.org','google.com','cloudflare.com','1.1.1.1'); foreach($h in $hosts){$r=Test-Connection -ComputerName $h -Count 1 -ErrorAction SilentlyContinue; if($r){$ms=$r.ResponseTime; if($null -eq $ms){$ms=$r.Latency}; if($null -eq $ms){$ms='?'}; Write-Host ('  {0,-22} OK    {1} ms' -f $h,$ms)}else{Write-Host ('  {0,-22} FAIL' -f $h)}}"
+if not exist "%NKB%" goto do_ping_legacy
+if "!UI_ANIM!"=="1" goto do_ping_spin
+"%NKB%" ping
+goto do_ping_done
+:do_ping_spin
+"%NKB%" ping spin
+goto do_ping_done
+:do_ping_legacy
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$hosts=@('youtube.com','discord.com','telegram.org','google.com','cloudflare.com','1.1.1.1'); foreach($h in $hosts){$r=Test-Connection -ComputerName $h -Count 1 -ErrorAction SilentlyContinue; if($r){$ms=$r.ResponseTime; if($null -eq $ms){$ms=$r.Latency}; if($null -eq $ms){$ms='?'}; Write-Host ('  {0,-22} OK    {1} ms' -f $h,$ms)}else{Write-Host ('  {0,-22} FAIL' -f $h)}}"
+:do_ping_done
 echo.
 echo   Если ICMP везде FAIL, но сайты открываются — это нормально:
 echo   многие провайдеры и серверы блокируют ping.
@@ -351,13 +387,21 @@ goto menu
 cls
 call :banner
 echo.
-echo   NekoBход — терминальный запуск обхода DPI для Windows.
+echo   NekoBход v2.7 — уютный терминальный запуск обхода DPI для Windows.
 echo.
 echo   Движок:      zapret2 / winws2 (bol-van)
 echo   Драйвер:     WinDivert
 echo   Назначение:  YouTube, Discord, Telegram, Cloudflare, Google,
 echo                Wikipedia, облака и хостинги, GitHub, TikTok,
 echo                нейросети, Steam, Epic Games, Minecraft и моды.
+echo.
+echo   Что нового в v2.7:
+echo     - Превью YouTube: автофикс [F] подбирает рабочий адрес i.ytimg.com,
+echo       s.ytimg.com, yt3.ggpht.com и закрепляет его в hosts. Если картинки
+echo       не грузятся — [F], затем [1] или [5], после этого Ctrl+F5 в браузере.
+echo     - Новое меню: пурпурная «уютная» тема, плавное появление баннера и
+echo       спиннер запуска; на Windows 7 без VT — простой текстовый вид.
+echo       Командный режим (--start/--stop/--status/--restart) без анимаций.
 echo.
 echo   Windows:
 echo     - Windows 7 SP1 x64: нужны ESU-обновления или WinDivert 2.2.0-C
@@ -381,6 +425,8 @@ echo     - WinDivert может реагировать антивирус. До�
 echo     - Обход не является VPN и не меняет ваш IP-адрес.
 echo     - Не запускайте одновременно другой zapret/winws/winws2.
 echo     - При проблемах запустите пункт [6] и посмотрите лог [7].
+echo     - Превью YouTube не грузятся? Пункт [F] закрепит рабочий адрес в hosts,
+echo       после чего обновите вкладку (Ctrl+F5) или перезапустите браузер.
 echo     - Автозапуск при входе включается пунктом [A].
 echo     - Трей-иконка: пункт [K], запускается и с автозапуском.
 echo.
@@ -798,16 +844,21 @@ if not exist "%ROOT%tools\autofix.ps1" (
   pause
   goto menu
 )
-echo   Автофикс сам проверяет Modrinth, CurseForge, Discord, X, GitHub,
-echo   Twitch и Steam. Медленный или недоступный адрес заменяется на
-echo   быстрый (поиск через DNS-over-HTTPS). Modrinth и CurseForge никогда
-echo   не исключаются: они должны идти через обход. Остальные проблемные
-echo   домены исключаются, после чего обход перезапускается сам.
+echo   Автофикс сам проверяет превью YouTube, Modrinth, CurseForge, Discord,
+echo   X, GitHub, Twitch и Steam. Медленный или недоступный адрес заменяется
+echo   на быстрый (поиск через DNS-over-HTTPS). Для превью YouTube адреса
+echo   i.ytimg.com, s.ytimg.com и yt3.ggpht.com проверяются тем же TLS, что
+echo   и в браузере, и рабочий адрес закрепляется в hosts — это лечит
+echo   картинки, когда провайдер режет часть адресов Google.
+echo   Modrinth и CurseForge не исключаются никогда: они должны идти через
+echo   обход. Остальные проблемные домены исключаются из desync, после чего
+echo   обход перезапускается сам.
 echo.
-echo   [1]  Проверить и починить
+echo   [1]  Проверить и починить всё
 echo   [2]  Показать журнал
 echo   [3]  Сбросить добавленное (базовые исключения остаются)
 echo   [4]  Только Modrinth и его CDN
+echo   [5]  Только превью YouTube
 echo   [0]  Назад
 echo.
 set "FCHOICE="
@@ -818,6 +869,7 @@ if "%FCHOICE%"=="1" goto do_autofix_run
 if "%FCHOICE%"=="2" goto do_autofix_log
 if "%FCHOICE%"=="3" goto do_autofix_reset
 if "%FCHOICE%"=="4" goto do_autofix_modrinth
+if "%FCHOICE%"=="5" goto do_autofix_youtube
 if "%FCHOICE%"=="0" goto menu
 goto do_autofix
 
@@ -845,6 +897,11 @@ pause
 goto do_autofix
 :do_autofix_modrinth
 powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\autofix.ps1" -Only Modrinth
+echo.
+pause
+goto do_autofix
+:do_autofix_youtube
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\autofix.ps1" -Only YouTube
 echo.
 pause
 goto do_autofix
@@ -908,7 +965,7 @@ echo   блокировка по IP не мешает. Скачивать нич
 echo.
 echo   Нужен бесплатный аккаунт Cloudflare. Если его ещё нет, регистрация
 echo   займёт минуту; при первом запуске откроется браузер для входа.
-echo   Дальше адрес запоминается, и [T] -> [2] просто открывает Telegram.
+echo   Дальше адрес запоминается, и [T] ^> [2] просто открывает Telegram.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\tg-web.ps1"
 echo.
@@ -957,7 +1014,32 @@ exit /b 0
 rem ======================================================================
 rem  ПОДПРОГРАММЫ
 rem ======================================================================
+:ui_init
+set "UI_VT=0"
+set "UI_ANIM=0"
+set "BANNER_PLAYED=0"
+set "MENU_PLAYED=0"
+if not exist "%NKB%" goto ui_init_plain
+rem Each nkb process enables VT on its own stdout handle; check answers 0/1.
+"%NKB%" ui check
+if errorlevel 1 goto ui_init_plain
+set "UI_VT=1"
+set "UI_ANIM=1"
+exit /b 0
+:ui_init_plain
+color 0D
+exit /b 0
+
 :banner
+if "!UI_VT!"=="0" goto banner_plain
+if "!BANNER_PLAYED!"=="0" goto banner_vt_anim
+"%NKB%" ui header
+exit /b
+:banner_vt_anim
+set "BANNER_PLAYED=1"
+"%NKB%" ui banner anim
+exit /b
+:banner_plain
 echo.
 echo   ==============================================================================
 echo      /\_/\        N E K O B H O D
@@ -968,6 +1050,10 @@ echo   =========================================================================
 exit /b
 
 :statusline
+if "!UI_VT!"=="0" goto statusline_plain
+"%NKB%" ui status "!RUNNING!" "!PID!" "!ANY!"
+exit /b
+:statusline_plain
 if "!RUNNING!"=="1" (
   echo    Статус: [ РАБОТАЕТ ]   PID !PID!   ^|   движок winws2
 ) else (
@@ -1201,25 +1287,33 @@ exit /b 0
 rem Сначала пробуем PID из файла (он принадлежит нам), затем — поиск по пути.
 rem Путь ищется через QueryFullProcessImageName, поэтому работает и без прав.
 call :getpid
-if "!RUNNING!"=="1" (
-  echo   Остановка обхода PID !PID!...
-  taskkill /PID !PID! /T /F >nul 2>&1
-  if exist "%NKB%" "%NKB%" waitgone !PID! 2500 >nul 2>&1
-  if not exist "%NKB%" timeout /t 1 >nul 2>&1
-  if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
-  if exist "%READYFILE%" del /q "%READYFILE%" >nul 2>&1
-  call :getpid
-  if "!RUNNING!"=="1" (
-    echo   Не удалось остановить процесс. Попробуйте диспетчер задач.
-    exit /b 1
-  ) else (
-    echo   Обход остановлен.
-    exit /b 0
-  )
-)
+if "!RUNNING!"=="1" goto stop_running
 if not "!ANY!"=="1" goto stop_engine_idle
 echo   Процесс NekoBход не найден, но запущен другой winws2.exe.
 echo   Он не будет остановлен, чтобы не затронуть чужой экземпляр.
+goto stop_engine_idle
+:stop_running
+echo   Остановка обхода PID !PID!...
+taskkill /PID !PID! /T /F >nul 2>&1
+if exist "%NKB%" goto stop_wait_nkb
+timeout /t 1 >nul 2>&1
+goto stop_after_wait
+:stop_wait_nkb
+if "!UI_ANIM!"=="1" goto stop_wait_spin
+"%NKB%" waitgone !PID! 2500 >nul 2>&1
+goto stop_after_wait
+:stop_wait_spin
+"%NKB%" waitgone !PID! 2500 spin 2>nul
+:stop_after_wait
+if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
+if exist "%READYFILE%" del /q "%READYFILE%" >nul 2>&1
+call :getpid
+if "!RUNNING!"=="1" (
+  echo   Не удалось остановить процесс. Попробуйте диспетчер задач.
+  exit /b 1
+)
+echo   Обход остановлен.
+exit /b 0
 :stop_engine_idle
 if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
 if exist "%READYFILE%" del /q "%READYFILE%" >nul 2>&1
@@ -1229,8 +1323,15 @@ exit /b 0
 :wait_engine
 set "STARTNOTE="
 if not exist "%NKB%" goto wait_engine_legacy
+if "!UI_ANIM!"=="1" goto wait_engine_spin
 "%NKB%" wait 8000 >nul 2>&1
 set "WRC=!ERRORLEVEL!"
+goto wait_engine_parse
+:wait_engine_spin
+rem No stdout redirect here: nkb draws the spinner on the console itself.
+"%NKB%" wait 8000 spin 2>nul
+set "WRC=!ERRORLEVEL!"
+:wait_engine_parse
 if "!WRC!"=="2" (
   set "STARTNOTE=Процесс работает (маркер перехвата в логе не найден)."
   exit /b 0

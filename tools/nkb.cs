@@ -1,4 +1,4 @@
-// NekoBhod fast helper: replaces slow PowerShell/WMI calls in the hot paths.
+﻿// NekoBhod fast helper: replaces slow PowerShell/WMI calls in the hot paths.
 // Commands:
 //   nkb.exe vpn                  - detect active VPN route / system proxy
 //   nkb.exe status               - report own winws2 (RUNNING/FOREIGN/STOPPED)
@@ -6,11 +6,19 @@
 //   nkb.exe wait [timeoutMs]     - wait for capture-ready marker in engine log
 //   nkb.exe waitgone <pid> [ms]  - wait until process exits
 //   nkb.exe autolists            - silently run lists update only when state is stale
-// Console output is ASCII; Russian messages are printed by nekobhod.bat.
+//   nkb.exe ping [spin]          - parallel ICMP ping to key hosts
+//   nkb.exe vt                   - enable VT processing on console stdout (Win10+)
+//   nkb.exe sleep <ms>           - short pause for menu animations
+//   nkb.exe probe <host> <path> <timeoutMs> <ip...>
+//                                - parallel HTTPS probe of IPs via curl --resolve
+//   nkb.exe ui check|banner [anim]|header|status <run> <pid> <any>|menu [anim]|prompt
+//                                - purple menu rendering (VT required; exit 1 = fallback)
+// Console output of helpers (except ui) is ASCII; Russian UI strings live in ui.
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
@@ -43,9 +51,13 @@ namespace NekoBhod
                     case "wait": return CmdWait(args);
                     case "waitgone": return CmdWaitGone(args);
                     case "autolists": return CmdAutoLists();
-                    case "ping": return CmdPing();
+                    case "ping": return CmdPing(args);
+                    case "vt": return CmdVt();
+                    case "sleep": return CmdSleep(args);
+                    case "probe": return CmdProbe(args);
+                    case "ui": return CmdUi(args);
                     default:
-                        Console.Error.WriteLine("usage: nkb vpn|status|start|wait|waitgone|autolists|ping");
+                        Console.Error.WriteLine("usage: nkb vpn|status|start|wait|waitgone|autolists|ping|vt|sleep|probe|ui");
                         return 64;
                 }
             }
@@ -532,10 +544,12 @@ namespace NekoBhod
         private static int CmdWait(string[] args)
         {
             int timeout = 8000;
-            if (args.Length > 1)
+            bool doSpin = false;
+            for (int a = 1; a < args.Length; a++)
             {
+                if (string.Equals(args[a], "spin", StringComparison.OrdinalIgnoreCase)) { doSpin = true; continue; }
                 int parsed;
-                if (int.TryParse(args[1], out parsed) && parsed > 0) timeout = parsed;
+                if (int.TryParse(args[a], out parsed) && parsed > 0) timeout = parsed;
             }
 
             string root = RootDir;
@@ -547,13 +561,22 @@ namespace NekoBhod
             if (!TryReadPidFile(pidPath, out pid)) return 1;
 
             Stopwatch sw = Stopwatch.StartNew();
-            while (true)
+            Spinner spin = doSpin ? new Spinner() : null;
+            try
             {
-                if (!ProcessAlive(pid)) return 1;
-                if (File.Exists(readyPath)) return 0;
-                if (LogHasMarker(logPath)) return 0;
-                if (sw.ElapsedMilliseconds >= timeout) return 2;
-                Thread.Sleep(40);
+                while (true)
+                {
+                    if (!ProcessAlive(pid)) return 1;
+                    if (File.Exists(readyPath)) return 0;
+                    if (LogHasMarker(logPath)) return 0;
+                    if (sw.ElapsedMilliseconds >= timeout) return 2;
+                    if (spin != null) spin.Tick();
+                    Thread.Sleep(40);
+                }
+            }
+            finally
+            {
+                if (spin != null) spin.Dispose();
             }
         }
 
@@ -561,27 +584,43 @@ namespace NekoBhod
         {
             if (args.Length < 2) return 1;
             int pid, timeout = 2500;
+            bool doSpin = false;
             if (!int.TryParse(args[1], out pid) || pid <= 0) return 0;
-            if (args.Length > 2) { try { timeout = int.Parse(args[2]); } catch { } }
+            for (int a = 2; a < args.Length; a++)
+            {
+                if (string.Equals(args[a], "spin", StringComparison.OrdinalIgnoreCase)) { doSpin = true; continue; }
+                int parsed;
+                if (int.TryParse(args[a], out parsed) && parsed > 0) timeout = parsed;
+            }
 
             Stopwatch sw = Stopwatch.StartNew();
-            while (true)
+            Spinner spin = doSpin ? new Spinner() : null;
+            try
             {
-                try
+                while (true)
                 {
-                    using (Process p = Process.GetProcessById(pid))
+                    try
                     {
-                        if (p.HasExited) return 0;
+                        using (Process p = Process.GetProcessById(pid))
+                        {
+                            if (p.HasExited) return 0;
+                        }
                     }
+                    catch { return 0; }
+                    if (sw.ElapsedMilliseconds >= timeout) return 1;
+                    if (spin != null) spin.Tick();
+                    Thread.Sleep(25);
                 }
-                catch { return 0; }
-                if (sw.ElapsedMilliseconds >= timeout) return 1;
-                Thread.Sleep(25);
+            }
+            finally
+            {
+                if (spin != null) spin.Dispose();
             }
         }
 
-        private static int CmdPing()
+        private static int CmdPing(string[] args)
         {
+            bool doSpin = args.Length > 1 && string.Equals(args[1], "spin", StringComparison.OrdinalIgnoreCase);
             string[] hosts = { "youtube.com", "discord.com", "telegram.org", "google.com", "cloudflare.com", "1.1.1.1" };
             string[] results = new string[hosts.Length];
             Thread[] threads = new Thread[hosts.Length];
@@ -608,13 +647,425 @@ namespace NekoBhod
                 threads[idx] = th;
                 th.Start();
             }
-            foreach (Thread th in threads) th.Join(2500);
+            Stopwatch sw = Stopwatch.StartNew();
+            Spinner spin = doSpin ? new Spinner() : null;
+            try
+            {
+                while (sw.ElapsedMilliseconds < 2700)
+                {
+                    bool allDone = true;
+                    for (int i = 0; i < threads.Length; i++)
+                    {
+                        if (threads[i].IsAlive) { allDone = false; break; }
+                    }
+                    if (allDone) break;
+                    if (spin != null) spin.Tick();
+                    Thread.Sleep(spin != null ? 40 : 25);
+                }
+            }
+            finally
+            {
+                if (spin != null) spin.Dispose();
+            }
             for (int i = 0; i < hosts.Length; i++)
             {
                 string line = results[i] ?? string.Format("  {0,-22} FAIL", hosts[i]);
                 Console.WriteLine(line);
             }
             return 0;
+        }
+
+        // ------------------------------------------------------------ UI / probe helpers
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct OsVersionInfo
+        {
+            public int dwOSVersionInfoSize;
+            public int dwMajorVersion;
+            public int dwMinorVersion;
+            public int dwBuildNumber;
+            public int dwPlatformId;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string szCSDVersion;
+        }
+
+        [DllImport("ntdll.dll")]
+        private static extern int RtlGetVersion(ref OsVersionInfo lpVersionInformation);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetStdHandle(int nStdHandle);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+
+        // Enables ENABLE_VIRTUAL_TERMINAL_PROCESSING (0x0004) on stdout.
+        // Only Windows 10+ consoles understand ANSI sequences, so older
+        // systems (Win7) keep the plain fallback in nekobhod.bat.
+        private static int CmdVt()
+        {
+            try
+            {
+                bool force = Environment.GetEnvironmentVariable("NKB_FORCE_VT") == "1";
+                OsVersionInfo os = new OsVersionInfo();
+                os.dwOSVersionInfoSize = Marshal.SizeOf(typeof(OsVersionInfo));
+                RtlGetVersion(ref os);
+                if (!force && os.dwMajorVersion < 10) return 1;
+
+                IntPtr h = GetStdHandle(-11); // STD_OUTPUT_HANDLE
+                if (h == IntPtr.Zero || h == new IntPtr(-1)) return force ? 0 : 1;
+                uint mode;
+                if (!GetConsoleMode(h, out mode)) return force ? 0 : 1;
+                const uint ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004;
+                if ((mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING) == 0)
+                {
+                    if (!SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING)) return force ? 0 : 1;
+                }
+                return 0;
+            }
+            catch { return 1; }
+        }
+
+        private static int CmdSleep(string[] args)
+        {
+            int ms = 40;
+            if (args.Length > 1)
+            {
+                int parsed;
+                if (int.TryParse(args[1], out parsed)) ms = parsed;
+            }
+            if (ms < 0) ms = 0;
+            if (ms > 10000) ms = 10000;
+            if (ms > 0) Thread.Sleep(ms);
+            return 0;
+        }
+
+        // Probes https://<host><path> through every candidate IP in parallel
+        // using curl.exe --resolve (real Schannel TLS, same as the browser).
+        // Prints "BEST <ip> <ms> <code>" and exits 0 when an address returned
+        // HTTP 200..399; prints "NONE" and exits 1 otherwise; exit 3 means curl
+        // is unavailable and the caller should use its own fallback.
+        private static int CmdProbe(string[] args)
+        {
+            if (args.Length < 5)
+            {
+                Console.Error.WriteLine("usage: nkb probe <host> <path> <timeoutMs> <ip...>");
+                return 64;
+            }
+            string host = args[1];
+            string path = args[2];
+            if (path.Length == 0 || path[0] != '/') path = "/" + path;
+            int timeoutMs;
+            if (!int.TryParse(args[3], out timeoutMs)) timeoutMs = 4000;
+            if (timeoutMs < 500) timeoutMs = 500;
+            if (timeoutMs > 15000) timeoutMs = 15000;
+
+            string curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
+            if (!File.Exists(curl)) return 3;
+
+            List<string> ips = new List<string>();
+            for (int i = 4; i < args.Length; i++)
+            {
+                string ip = args[i].Trim();
+                if (ip.Length > 0 && !ips.Contains(ip)) ips.Add(ip);
+            }
+            if (ips.Count == 0) return 1;
+
+            int timeoutSec = Math.Max(1, (timeoutMs + 999) / 1000);
+            Process[] procs = new Process[ips.Count];
+            for (int i = 0; i < ips.Count; i++)
+            {
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo(curl);
+                    psi.Arguments = "--ssl-no-revoke --noproxy \"*\" --ipv4 -s -o NUL" +
+                        " --resolve \"" + host + ":443:" + ips[i] + "\"" +
+                        " -w \"%{http_code} %{time_total}\"" +
+                        " --connect-timeout " + timeoutSec + " --max-time " + timeoutSec +
+                        " \"https://" + host + path + "\"";
+                    psi.UseShellExecute = false;
+                    psi.CreateNoWindow = true;
+                    psi.RedirectStandardOutput = true;
+                    psi.RedirectStandardError = true;
+                    psi.WindowStyle = ProcessWindowStyle.Hidden;
+                    procs[i] = Process.Start(psi);
+                }
+                catch { procs[i] = null; }
+            }
+
+            DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs + 1200);
+            for (int i = 0; i < procs.Length; i++)
+            {
+                Process p = procs[i];
+                if (p == null) continue;
+                try
+                {
+                    int remain = (int)Math.Max(50, (deadline - DateTime.UtcNow).TotalMilliseconds);
+                    if (!p.WaitForExit(remain))
+                    {
+                        try { p.Kill(); } catch { }
+                        try { p.WaitForExit(500); } catch { }
+                    }
+                }
+                catch { }
+            }
+
+            ProbeResult best = null;
+            for (int i = 0; i < procs.Length; i++)
+            {
+                Process p = procs[i];
+                if (p == null) continue;
+                try
+                {
+                    string output = p.StandardOutput.ReadToEnd();
+                    p.StandardError.ReadToEnd();
+                    string[] parts = (output ?? "").Trim().Split(new char[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    int code;
+                    double sec;
+                    if (parts.Length >= 2 && int.TryParse(parts[0], out code) &&
+                        double.TryParse(parts[1].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out sec))
+                    {
+                        if (code >= 200 && code < 400 && (best == null || sec < best.Seconds))
+                        {
+                            best = new ProbeResult();
+                            best.Ip = ips[i];
+                            best.Code = code;
+                            best.Seconds = sec;
+                        }
+                    }
+                }
+                catch { }
+                finally { try { p.Dispose(); } catch { } }
+            }
+
+            if (best == null)
+            {
+                Console.WriteLine("NONE");
+                return 1;
+            }
+            Console.WriteLine("BEST " + best.Ip + " " + ((int)Math.Round(best.Seconds * 1000)) + " " + best.Code);
+            return 0;
+        }
+
+        private sealed class ProbeResult
+        {
+            public string Ip;
+            public int Code;
+            public double Seconds;
+        }
+
+        // ------------------------------------------------------------ UI rendering
+
+        // Enables VT processing on THIS process's stdout handle. Console modes
+        // are per handle/process, so every nkb invocation that prints colors
+        // enables it itself: a child process cannot enable it for its parent cmd.
+        private static bool EnableVt()
+        {
+            if (Environment.GetEnvironmentVariable("NKB_FORCE_VT") == "1") return true;
+            try
+            {
+                OsVersionInfo os = new OsVersionInfo();
+                os.dwOSVersionInfoSize = Marshal.SizeOf(typeof(OsVersionInfo));
+                RtlGetVersion(ref os);
+                if (os.dwMajorVersion < 10) return false;
+                IntPtr h = GetStdHandle(-11);
+                if (h == IntPtr.Zero || h == new IntPtr(-1)) return false;
+                uint mode;
+                if (!GetConsoleMode(h, out mode)) return false;
+                const uint ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004;
+                if ((mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING) == 0)
+                {
+                    if (!SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING)) return false;
+                }
+                return true;
+            }
+            catch { return false; }
+        }
+
+        private const string Esc = "\u001b[";
+        private const string R = Esc + "0m";
+        private const string Bold = Esc + "1m";
+        private const string Pink = Esc + "38;5;212m";
+        private const string Pink2 = Esc + "38;5;218m";
+        private const string Lav = Esc + "38;5;183m";
+        private const string Lilac = Esc + "38;5;147m";
+        private const string Violet = Esc + "38;5;141m";
+        private const string Mint = Esc + "38;5;120m";
+        private const string Text = Esc + "38;5;252m";
+        private const string Muted = Esc + "38;5;145m";
+        private const string Dim = Esc + "38;5;97m";
+        private const string Gold = Esc + "38;5;222m";
+        private const string PillOn = Esc + "48;5;54m" + Esc + "38;5;157m" + Esc + "1m";
+        private const string PillOff = Esc + "48;5;54m" + Esc + "38;5;218m" + Esc + "1m";
+
+        private static string Rep(string s, int n)
+        {
+            return n > 0 ? new string(s[0], n) : "";
+        }
+
+        private static void BannerRow(string art, string artColor, string text, string textColor, int width, bool pause, string suffix, string suffixColor)
+        {
+            string tail = suffix ?? "";
+            int pad = width - art.Length - text.Length - tail.Length;
+            if (pad < 0) pad = 0;
+            string line = "  " + Lilac + "│" + R + artColor + art + R + textColor + text + R;
+            if (tail.Length > 0) line += suffixColor + tail + R;
+            line += new string(' ', pad) + Lilac + "│" + R;
+            Console.WriteLine(line);
+            if (pause) Thread.Sleep(30);
+        }
+
+        private static void UiBanner(bool animate)
+        {
+            const int W = 90;
+            const string title = " NekoBход · уютный обход DPI ";
+            int tl = (W - title.Length) / 2;
+            int tr = W - title.Length - tl;
+            Console.WriteLine();
+            Console.WriteLine("  " + Lilac + "╭" + Rep("─", tl) + Pink + Bold + title + R + Lilac + Rep("─", tr) + "╮" + R);
+            if (animate) Thread.Sleep(35);
+            BannerRow("   /\\_/\\     ", Pink, "✦  N E K O B H O D  ✦", Pink + Bold, W, animate, "", "");
+            BannerRow("  ( o.o )    ", Lav, "YouTube · Discord · Telegram · Cloudflare · игры", Text, W, animate, "", "");
+            BannerRow("   > ^ <     ", Lilac, "движок winws2 + WinDivert · без VPN и лишних окон", Muted, W, animate, "", "");
+            BannerRow("  /  =  \\    ", Violet, "списки, профили и автофикс уже внутри · ", Lav, W, animate, "♡", Pink);
+            if (animate) Thread.Sleep(20);
+            Console.WriteLine("  " + Lilac + "╰" + Rep("─", W) + "╯" + R);
+        }
+
+        private static void UiStatus(string running, string pid, string any)
+        {
+            if (running == "1")
+            {
+                Console.WriteLine("  " + PillOn + " ● ОБХОД РАБОТАЕТ " + R + "  " + Text + "PID " + Bold + pid + R + Text + "  ·  " + Muted + "движок winws2 + WinDivert" + R);
+            }
+            else if (any == "1")
+            {
+                Console.WriteLine("  " + PillOff + " ○ ОБХОД ОСТАНОВЛЕН " + R + "  " + Gold + "запущен другой winws2.exe — не из этой папки" + R);
+            }
+            else
+            {
+                Console.WriteLine("  " + PillOff + " ○ ОБХОД ОСТАНОВЛЕН " + R + "  " + Muted + "запустите [1], чтобы включить обход" + R);
+            }
+        }
+
+        private static string UiCell(string key, string label, string labelColor, int width)
+        {
+            if (key.Length == 0) return new string(' ', width);
+            int visible = 4 + label.Length; // "[1] label"
+            int pad = width - visible;
+            if (pad < 0) pad = 0;
+            return Pink + Bold + "[" + key + "]" + R + labelColor + " " + label + R + new string(' ', pad);
+        }
+
+        private static void UiMenu(bool animate)
+        {
+            const int W = 90;
+            const int lw = 36;
+            const int rw = 49;
+            string[] lk = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "" };
+            string[] ll = { "Запустить обход", "Остановить обход", "Перезапустить обход", "Проверить пинг", "Доступ к сайтам (HTTP)", "Проверить конфигурацию", "Показать лог", "Открыть папку NekoBход", "О программе", "Выход", "" };
+            string[] lc = { Mint, Text, Text, Text, Text, Text, Text, Text, Text, Pink2, Text };
+            string[] rk = { "S", "X", "D", "G", "P", "F", "U", "L", "K", "T", "A" };
+            string[] rl = { "Скорость и стратегии", "Починить сайт (x.com, моды)", "Ускорить Discord (быстрые IP)", "Игры: профиль и пинг", "Где тормозит: DNS/TCP/TLS", "Автофикс: всё, включая YouTube", "Проверить обновления", "Списки: обновить и проверить", "Трей-иконка (вкл/выкл)", "Telegram (приложение, браузер)", "Автозапуск при входе (вкл/выкл)" };
+
+            const string title = " NekoBход · меню ";
+            int tl = (W - title.Length) / 2;
+            int tr = W - title.Length - tl;
+            Console.WriteLine("  " + Lilac + "╭" + Rep("─", tl) + Pink + Bold + title + R + Lilac + Rep("─", tr) + "╮" + R);
+            if (animate) Thread.Sleep(16);
+            for (int i = 0; i < 11; i++)
+            {
+                string row = "  " + Lilac + "│" + R + " " + UiCell(lk[i], ll[i], lc[i], lw) + " " + Dim + "│" + R + " " + UiCell(rk[i], rl[i], Text, rw) + " " + Lilac + "│" + R;
+                Console.WriteLine(row);
+                if (animate) Thread.Sleep(14);
+            }
+            Console.WriteLine("  " + Lilac + "╰" + Rep("─", W) + "╯" + R);
+            Console.WriteLine();
+            Console.WriteLine("  " + Muted + "Подсказка:" + R + " " + Lav + "[1]" + R + " запуск · " + Lav + "[F]" + R + " автофикс и превью YouTube · " + Lav + "[S]" + R + " скорость · " + Lav + "[0]" + R + " выход");
+        }
+
+        private static void UiPrompt()
+        {
+            Console.Write("  " + Pink + Bold + "»" + R + " " + Text + "Выберите пункт:" + R + " ");
+            Console.Out.Flush();
+        }
+
+        private static int CmdUi(string[] args)
+        {
+            if (args.Length < 2) return 64;
+            string sub = args[1].ToLowerInvariant();
+            if (sub == "check") return EnableVt() ? 0 : 1;
+            if (!EnableVt()) return 1;
+            bool anim = args.Length > 2 && string.Equals(args[2], "anim", StringComparison.OrdinalIgnoreCase);
+            switch (sub)
+            {
+                case "banner":
+                case "header":
+                    UiBanner(anim && sub == "banner");
+                    return 0;
+                case "status":
+                    UiStatus(args.Length > 2 ? args[2] : "0", args.Length > 3 ? args[3] : "", args.Length > 4 ? args[4] : "0");
+                    return 0;
+                case "menu":
+                    UiMenu(anim);
+                    return 0;
+                case "prompt":
+                    UiPrompt();
+                    return 0;
+                default:
+                    return 64;
+            }
+        }
+
+        // Animated ASCII spinner for waits; only draws on a real console with VT.
+        private sealed class Spinner : IDisposable
+        {
+            private static readonly string[] Frames = { "|", "/", "-", "\\" };
+            private bool enabled;
+            private int frame;
+            private bool drawn;
+
+            public Spinner()
+            {
+                try
+                {
+                    if (Environment.GetEnvironmentVariable("NKB_FORCE_VT") == "1") { enabled = false; return; }
+                    enabled = EnableVt();
+                }
+                catch { enabled = false; }
+                if (enabled)
+                {
+                    try { Console.Write("\u001b[?25l"); Console.Out.Flush(); } catch { enabled = false; }
+                }
+            }
+
+            public void Tick()
+            {
+                if (!enabled) return;
+                try
+                {
+                    Console.Write("\r  " + Pink2 + Frames[frame % Frames.Length] + R + " " + Dim + "···" + R);
+                    Console.Out.Flush();
+                    frame++;
+                    drawn = true;
+                }
+                catch { }
+            }
+
+            public void Dispose()
+            {
+                if (!enabled) return;
+                try
+                {
+                    if (drawn) Console.Write("\r" + new string(' ', 12) + "\r");
+                    Console.Write("\u001b[?25h");
+                    Console.Out.Flush();
+                }
+                catch { }
+                enabled = false;
+            }
         }
 
         private static int CmdAutoLists()

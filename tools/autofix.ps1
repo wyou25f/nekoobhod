@@ -3,7 +3,8 @@
     [switch]$NoRestart,
     [switch]$Reset,
     [switch]$Status,
-    [string]$Only = ''
+    [string]$Only = '',
+    [string]$HostsFile = ''
 )
 
 # Автофикс NekoBход: сам находит, что именно сломано, и чинит.
@@ -16,6 +17,10 @@
 #    desync ломает именно этот домен: он попадает в lists\hostlist-exclude.txt.
 #    Исключение: Modrinth и CurseForge не исключаются — они должны идти через обход.
 # 4. Если не отвечает даже TCP — это блокировка на уровне IP, пишет в журнал.
+# 5. Превью YouTube (i*.ytimg.com, s.ytimg.com, yt3/yt4.ggpht.com, img.youtube.com):
+#    DNS отдаёт пул адресов Google, часть которых провайдер режет ещё до TLS.
+#    Автофикс параллельно проверяет адреса через curl (как браузер), выбирает
+#    рабочий и закрепляет его в hosts; при необходимости перепроверяет позже.
 #
 # Ничего не спрашивает: по умолчанию чинит сам. Всё обратимо через -Reset.
 
@@ -23,18 +28,37 @@ $ErrorActionPreference = 'Stop'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 $root = Split-Path -Parent $PSScriptRoot
-$hostsPath = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+$hostsPath = if ($HostsFile) { $HostsFile } else { Join-Path $env:SystemRoot 'System32\drivers\etc\hosts' }
 $excludeFile = Join-Path $root 'lists\hostlist-exclude.txt'
 $stateFile = Join-Path $root 'config\autofix.state'
 $logFile = Join-Path $root 'logs\autofix.log'
 $bat = Join-Path $root 'nekobhod.bat'
 $noRestart = $NoRestart
+$nkb = Join-Path $root 'tools\nkb.exe'
 
 $baseline = @()
 # Эти домены должны идти через обход: автофикс никогда не исключает их сам.
-$protected = @('modrinth.com', 'curseforge.com', 'forgecdn.net')
+$protected = @('modrinth.com', 'curseforge.com', 'forgecdn.net', 'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'googleusercontent.com')
+
+$ytThumbPath = '/vi/dQw4w9WgXcQ/hqdefault.jpg'
+$ytProbePaths = @{
+    'i.ytimg.com'               = $ytThumbPath
+    'i1.ytimg.com'              = $ytThumbPath
+    'i2.ytimg.com'              = $ytThumbPath
+    'i3.ytimg.com'              = $ytThumbPath
+    'i4.ytimg.com'              = $ytThumbPath
+    'i9.ytimg.com'              = $ytThumbPath
+    'img.youtube.com'           = $ytThumbPath
+    's.ytimg.com'               = '/yts/img/favicon-vfl8qSV2F.ico'
+    'yt3.ggpht.com'             = '/favicon.ico'
+    'yt4.ggpht.com'             = '/favicon.ico'
+    'yt3.googleusercontent.com' = '/favicon.ico'
+}
+# Резервные адреса Google Edge: проверяются, только если DNS-пул не дал рабочего.
+$ytFallbackIps = @('142.251.147.6', '142.251.154.13', '142.250.197.46', '142.250.150.91')
 
 $targets = @(
+    @{ Name = 'YouTube';    Hosts = @('i.ytimg.com', 'i1.ytimg.com', 'i2.ytimg.com', 'i3.ytimg.com', 'i4.ytimg.com', 'i9.ytimg.com', 'img.youtube.com', 's.ytimg.com', 'yt3.ggpht.com', 'yt4.ggpht.com', 'yt3.googleusercontent.com'); Probe = $true },
     @{ Name = 'Modrinth';   Hosts = @('modrinth.com', 'api.modrinth.com', 'cdn.modrinth.com', 'cdn-raw.modrinth.com', 'launcher-files.modrinth.com') },
     @{ Name = 'CurseForge'; Hosts = @('www.curseforge.com', 'api.curseforge.com', 'edge.forgecdn.net', 'mediafilez.forgecdn.net') },
     @{ Name = 'Discord';    Hosts = @('discord.com', 'cdn.discordapp.com', 'media.discordapp.net', 'gateway.discord.gg') },
@@ -105,6 +129,19 @@ function Get-DohIps([string]$name) {
     return $list
 }
 
+function Get-SystemIps([string]$name) {
+    $list = New-Object Collections.Generic.List[string]
+    try {
+        foreach ($a in [Net.Dns]::GetHostAddresses($name)) {
+            if ($a.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork) {
+                $s = $a.IPAddressToString
+                if (-not $list.Contains($s)) { $list.Add($s) }
+            }
+        }
+    } catch { }
+    return $list
+}
+
 function Resolve-SystemIp([string]$name) {
     try {
         $addrs = [Net.Dns]::GetHostAddresses($name)
@@ -168,6 +205,41 @@ function Measure-Host([string]$hostName, [string]$ip, [int]$timeoutMs = 6000) {
         Ip      = $ip
         Total   = $total
     }
+}
+
+# Параллельная проверка IP через curl (настоящий TLS браузера) с запасным
+# последовательным вариантом, если nkb.exe или curl.exe недоступны.
+function Invoke-Probe([string]$hostName, [string[]]$ips, [int]$timeoutMs = 3500) {
+    $list = @($ips | Where-Object { $_ } | Select-Object -Unique)
+    if ($list.Count -eq 0) { return $null }
+    if (Test-Path -LiteralPath $nkb) {
+        $path = '/'
+        if ($ytProbePaths.ContainsKey($hostName)) { $path = $ytProbePaths[$hostName] }
+        $nkbArgs = @('probe', $hostName, $path, [string]$timeoutMs) + $list
+        $probeOut = @()
+        $probeRc = 3
+        try {
+            $probeOut = @(& $nkb @nkbArgs 2>$null)
+            $probeRc = $LASTEXITCODE
+        } catch { $probeRc = 3 }
+        if ($probeRc -eq 0) {
+            foreach ($line in $probeOut) {
+                if ("$line" -match '^BEST\s+(\S+)\s+(\d+)') {
+                    return [pscustomobject]@{ Ip = $Matches[1]; Ms = [int]$Matches[2] }
+                }
+            }
+            return $null
+        }
+        if ($probeRc -eq 1) { return $null }
+    }
+    $best = $null
+    foreach ($ip in $list) {
+        $m = Measure-Host $hostName $ip ([Math]::Min($timeoutMs, 4000))
+        if ($m.Ok -and (-not $best -or $m.Total -lt $best.Ms)) {
+            $best = [pscustomobject]@{ Ip = $ip; Ms = $m.Total }
+        }
+    }
+    return $best
 }
 
 function Test-Tcp([string]$ip, [int]$port = 443, [int]$timeoutMs = 2500) {
@@ -345,6 +417,7 @@ if ($Reset) {
         foreach ($h in $t.Hosts) { if ($pins.ContainsKey($h)) { $pins.Remove($h) } }
     }
     Set-HostsPins $pins
+    try { & "$env:SystemRoot\System32\ipconfig.exe" /flushdns | Out-Null } catch { }
     Save-Exclude @{}
     $state = @(
         ('time=' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')),
@@ -359,6 +432,7 @@ if ($Reset) {
 }
 
 $changedPins = 0
+$changedYt = 0
 $changedExclude = 0
 $addedExclude = New-Object Collections.Generic.List[string]
 
@@ -370,11 +444,29 @@ if (Test-Path $hostsPath) {
 }
 
 foreach ($target in $targets) {
+    $useProbe = ($target.Probe -eq $true)
     $problem = @()
     foreach ($h in $target.Hosts) {
         $sysIp = Resolve-SystemIp $h
         if (-not $sysIp) {
-            $problem += [pscustomobject]@{ Host = $h; Reason = 'DNS не отдал адрес'; Current = (Measure-Host $h '127.0.0.1' 1000) }
+            $problem += [pscustomobject]@{ Host = $h; Reason = 'DNS не отдал адрес'; Current = [pscustomobject]@{ Ok = $false; Total = -1 } }
+            continue
+        }
+        if ($useProbe) {
+            # Превью YouTube: DNS отдаёт пул Google, часть адресов которого
+            # провайдер режет до TLS. Пока адрес не закреплён — закрепляем;
+            # закреплённый периодически перепроверяем тем же curl, что и браузер.
+            $pinNow = Get-PinnedIp $h
+            if (-not $pinNow) {
+                $problem += [pscustomobject]@{ Host = $h; Reason = 'адрес не закреплён'; Current = [pscustomobject]@{ Ok = $false; Total = -1 } }
+                continue
+            }
+            $cur = Invoke-Probe $h @($pinNow) 4500
+            if (-not $cur) {
+                $problem += [pscustomobject]@{ Host = $h; Reason = 'нет ответа'; Current = [pscustomobject]@{ Ok = $false; Total = -1 } }
+            } elseif ($cur.Ms -gt 1400) {
+                $problem += [pscustomobject]@{ Host = $h; Reason = ('медленно ' + $cur.Ms + ' мс'); Current = [pscustomobject]@{ Ok = $true; Total = $cur.Ms } }
+            }
             continue
         }
         $r = Measure-Host $h $sysIp 5000
@@ -392,39 +484,61 @@ foreach ($target in $targets) {
     foreach ($p in $problem) {
         $h = $p.Host
         $candidates = New-Object Collections.Generic.List[string]
-        $sysIp = Resolve-SystemIp $h
-        if ($sysIp) { $candidates.Add($sysIp) }
         $pinned = Get-PinnedIp $h
-        if ($pinned -and -not $candidates.Contains($pinned)) { $candidates.Add($pinned) }
-        foreach ($ip in (Get-DohIps $h)) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+        if ($useProbe) {
+            foreach ($ip in (Get-SystemIps $h)) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+            if ($pinned -and -not $candidates.Contains($pinned)) { $candidates.Add($pinned) }
+            foreach ($ip in (Get-DohIps $h)) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+            foreach ($ip in $ytFallbackIps) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+        } else {
+            $sysIp = Resolve-SystemIp $h
+            if ($sysIp) { $candidates.Add($sysIp) }
+            if ($pinned -and -not $candidates.Contains($pinned)) { $candidates.Add($pinned) }
+            foreach ($ip in (Get-DohIps $h)) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+        }
         if ($candidates.Count -eq 0) {
             Write-Log ($h + ': адресов нет ни у системы, ни у DoH — пропускаю')
             continue
         }
-        if ($candidates.Count -gt 5) { $candidates = $candidates.GetRange(0, 5) }
+        $maxCand = 5
+        if ($useProbe) { $maxCand = 14 }
+        if ($candidates.Count -gt $maxCand) { $candidates = $candidates.GetRange(0, $maxCand) }
 
         $best = $null
         $tcpOk = $false
-        foreach ($ip in $candidates) {
-            $m = Measure-Host $h $ip 4000
-            if ($m.Ok -and (-not $best -or $m.Total -lt $best.M.Total)) {
-                $best = [pscustomobject]@{ Ip = $ip; M = $m }
+        if ($useProbe) {
+            $bestTry = Invoke-Probe $h $candidates.ToArray() 3500
+            if (-not $bestTry) {
+                Start-Sleep -Milliseconds 600
+                $bestTry = Invoke-Probe $h $candidates.ToArray() 4500
             }
-            if (-not $tcpOk) { $tcpOk = Test-Tcp $ip }
-        }
-        if (-not $best) {
-            Start-Sleep -Milliseconds 700
+            if ($bestTry) {
+                $best = [pscustomobject]@{ Ip = $bestTry.Ip; M = [pscustomobject]@{ Total = $bestTry.Ms } }
+            }
+        } else {
             foreach ($ip in $candidates) {
-                $m = Measure-Host $h $ip 5000
+                $m = Measure-Host $h $ip 4000
                 if ($m.Ok -and (-not $best -or $m.Total -lt $best.M.Total)) {
                     $best = [pscustomobject]@{ Ip = $ip; M = $m }
                 }
+                if (-not $tcpOk) { $tcpOk = Test-Tcp $ip }
             }
-            if ($best) { Write-Log ($h + ': со второй попытки отвечает через ' + $best.Ip) }
+            if (-not $best) {
+                Start-Sleep -Milliseconds 700
+                foreach ($ip in $candidates) {
+                    $m = Measure-Host $h $ip 5000
+                    if ($m.Ok -and (-not $best -or $m.Total -lt $best.M.Total)) {
+                        $best = [pscustomobject]@{ Ip = $ip; M = $m }
+                    }
+                }
+                if ($best) { Write-Log ($h + ': со второй попытки отвечает через ' + $best.Ip) }
+            }
         }
 
         if (-not $best) {
-            if ($tcpOk -and $engine) {
+            if ($useProbe) {
+                Write-Log ($h + ': ни один адрес не отдал превью — похоже на блокировку по IP; из обхода не исключаю')
+            } elseif ($tcpOk -and $engine) {
                 $base = Get-BaseDomain $h
                 if ($protected -contains $base) {
                     Write-Log ($h + ': TCP есть, TLS не проходит. ' + $base + ' НЕ исключаю: он должен идти через обход. Перезапустите [3] и проверьте снова.')
@@ -450,7 +564,12 @@ foreach ($target in $targets) {
                 try {
                     $pins[$h] = $best.Ip
                     $changedPins++
-                    Write-Log ('{0}: закрепил {1} ({2} мс вместо {3})' -f $h, $best.Ip, $best.M.Total, $(if ($curTotal -gt 0) { $curTotal } else { 'нет ответа' }))
+                    if ($useProbe) { $changedYt++ }
+                    if ($useProbe -and $p.Current.Ok) {
+                        Write-Log ('{0}: закрепил {1} ({2} мс) — превью YouTube' -f $h, $best.Ip, $best.M.Total)
+                    } else {
+                        Write-Log ('{0}: закрепил {1} ({2} мс вместо {3})' -f $h, $best.Ip, $best.M.Total, $(if ($curTotal -gt 0) { $curTotal } else { 'нет ответа' }))
+                    }
                 } catch {
                     Write-Log ($h + ': не смог записать hosts — ' + $_.Exception.Message)
                 }
@@ -458,13 +577,18 @@ foreach ($target in $targets) {
                 Write-Log ('{0}: лучший {1} ({2} мс), но для hosts нужны права администратора' -f $h, $best.Ip, $best.M.Total)
             }
         } else {
-            Write-Log ('{0}: уже быстро ({1} мс), не трогаю' -f $h, $curTotal)
+            if ($useProbe) {
+                Write-Log ('{0}: закреплённый адрес в порядке ({1} мс)' -f $h, $curTotal)
+            } else {
+                Write-Log ('{0}: уже быстро ({1} мс), не трогаю' -f $h, $curTotal)
+            }
         }
     }
 }
 
 if ($changedPins -gt 0) {
     try { Set-HostsPins $pins } catch { Write-Log ('hosts: ошибка записи — ' + $_.Exception.Message) }
+    try { & "$env:SystemRoot\System32\ipconfig.exe" /flushdns | Out-Null } catch { }
 }
 if ($changedExclude -gt 0) { Save-Exclude $exclude.Extra }
 
@@ -482,6 +606,9 @@ if ($changedExclude -gt 0) {
 }
 if ($changedPins -gt 0 -or $changedExclude -gt 0) {
     Write-Log ('Итого: hosts={0}, исключений={1}' -f $changedPins, $changedExclude)
+    if ($changedYt -gt 0) {
+        Write-Log 'Превью YouTube: адреса закреплены в hosts — обновите вкладку YouTube (Ctrl+F5) или перезапустите браузер.'
+    }
     if ($engine -and $changedExclude -gt 0) {
         if (Restart-Engine) { Write-Log 'Обход перезапущен, чтобы применить исключения.' }
         else { Write-Log 'Нужен перезапуск обхода: пункт [3].' }
