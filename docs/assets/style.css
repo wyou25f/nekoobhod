@@ -258,7 +258,8 @@ li:last-child {
   box-shadow: 0 6px 16px rgba(106, 88, 214, 0.24);
 }
 
-.site-nav a.nav-download:hover {
+.site-nav a.nav-download:hover,
+.site-nav a.nav-download[aria-current="page"] {
   background: var(--accent-dark);
   color: #fff;
 }
