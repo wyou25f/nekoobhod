@@ -3,6 +3,15 @@ setlocal EnableExtensions
 chcp 65001 >nul 2>&1
 title NekoBhod SDK
 cd /d "%~dp0"
+
+rem NekoSDK.exe — основной запускатор SDK с иконкой «ящик с котиком».
+rem Он сам запрашивает права администратора, а --no-elevate запускает без UAC.
+if exist "%~dp0NekoSDK.exe" (
+  "%~dp0NekoSDK.exe" %*
+  exit /b %ERRORLEVEL%
+)
+
+rem --- резервный запуск без exe (только PowerShell) ---
 set "SDKPS=%~dp0tools\sdk.ps1"
 if not exist "%SDKPS%" (
   echo   Не найден tools\sdk.ps1 — SDK-консоль недоступна.

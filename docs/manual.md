@@ -224,6 +224,32 @@ QUIC-соединений, не меняя саму стратегию обхо�
   адреса через `curl --resolve`), `ui` (`check|banner|header|status|menu|prompt`)
   и спиннер для `wait`/`waitgone`/`ping`.
 
+### Что сделано в v2.9: язык NekoScript и NekoSDK.exe
+
+- **NekoScript — собственный программируемый псевдоязык SDK.** Команды
+  `команда{аргумент}` объединяются в последовательности через `+`, `;` и
+  ` - `; комментарии пишутся как `"(текст)"` (старый `#` тоже работает).
+  Добавлены переменные `set{имя=значение}` / `$имя`, ветвление
+  `if{...}` / `elseif{...}` / `else` / `end`, циклы `repeat{N}` / `end` с
+  `break` / `continue`, `fail`, `assert`, `vars`, `unset`, `language`.
+  Скрипты `.nkb` стали программами (пример `config\sdk-scripts\demo.nkb`).
+- **Стандартные сообщения результата.** Успех — `command successfully applied`;
+  ошибка — `an error occurred in a variable (see below)` и строкой ниже
+  `error: <причина>` (`resource not found`, `unknown command`,
+  `invalid syntax`, `invalid argument`, `permission denied`,
+  `connection failed`, `assertion failed`, `execution failed`). Код возврата
+  `NekoSDK.exe "..."`: 0 — успех, 1 — ошибка.
+- **`NekoSDK.exe` с иконкой «ящик с котиком».** Отдельный запускатор SDK
+  (`.NET Framework 4.x`, исходник `tools\nekosdk.cs`, иконка
+  `nekobhod-sdk.ico` и генератор `tools\make-sdk-icon.ps1`): фиолетовый ящик
+  с инструментами, из которого вылазит белый котик NekoBход. Сам запрашивает
+  права администратора, понимает `--no-elevate`, `--help` и выполнение
+  выражения (`NekoSDK.exe "run{demo.nkb}"`). `NekoSDK.bat` вызывает exe,
+  `nekobhod.bat --sdk` и пункт `[N]` открывают тот же SDK.
+- **Совместимость.** Все команды и макросы v2.8 сохранены; `#`-комментарии
+  поддерживаются наравне с `"(...)"`. Подробности и грамматика —
+  [sdk.md](sdk.md).
+
 ### Что сделано в v2.8: тонкий пинг, SDK и списки
 
 - **Оптимизация пинга.** `tools\fastping.ps1` — универсальный оптимизатор:
@@ -595,7 +621,7 @@ ESU, старый conhost) или `nkb.exe` отсутствует, включа
 | `[7]` | Последние строки `logs\nekobhod.log` |
 | `[8]` | Открыть папку NekoBход |
 | `[9]` | О программе |
-| `[N]` | NekoBhod SDK: короткие команды тонкой настройки (см. [sdk.md](sdk.md)) |
+| `[N]` | NekoBhod SDK: язык NekoScript и короткие команды тонкой настройки (см. [sdk.md](sdk.md)) |
 | `[S]` | Скорость и стратегии: `[1]` замер сайтов, `[2]` перебор стратегий по TCP+TLS+TTFB, `[3]` текущая стратегия |
 | `[X]` | Починить сайт через hosts: `[1]` x.com, `[2]` Modrinth, `[3]` CurseForge. Подбирает рабочий IP Cloudflare, повторный выбор убирает правку |
 | `[D]` | Ускорить Discord: замеряет адреса Cloudflare из DNS, выбирает самый быстрый рабочий и закрепляет его в hosts (обратимо) |
@@ -623,7 +649,11 @@ nekobhod.bat --stop      :: остановить свой экземпляр
 nekobhod.bat --restart   :: перезапустить
 nekobhod.bat --status    :: RUNNING PID ... или STOPPED
 nekobhod.bat --sdk       :: открыть NekoBhod SDK (с авто-UAC; --no-elevate — без прав)
-NekoSDK.bat              :: то же самое; NekoSDK.bat "команда" выполнит её и выйдет
+NekoSDK.exe              :: консоль SDK с иконкой «ящик с котиком» (авто-UAC)
+NekoSDK.exe "run{demo.nkb}"            :: выполнить скрипт NekoScript и выйти
+NekoSDK.exe --no-elevate "echo{ok} + echo{ok2}"  :: без запроса прав
+NekoSDK.bat              :: обёртка над NekoSDK.exe (резервный запуск на PowerShell)
+NekoSDK.bat "команда"    :: выполнить выражение NekoScript и выйти
 ```
 
 `--status` работает без прав администратора. Команды `--start`, `--stop` и
@@ -632,7 +662,9 @@ NekoSDK.bat              :: то же самое; NekoSDK.bat "команда" �
 анимации: вывод — простой ASCII-текст без цветов и управляющих
 последовательностей (коды возврата: 0 — успех, 1 — не запущено/уже запущено,
 2 — нет файлов, 3 — движок не стартовал). Исключение — `--sdk`: это
-интерактивная консоль SDK со своими цветами и короткими командами.
+интерактивная консоль SDK со своими цветами, языком NekoScript и короткими
+командами; `NekoSDK.exe "..."` выполняет выражение NekoScript и возвращает
+0 при успехе и 1 при ошибке.
 
 Для отладки и скриптов доступны команды самого helper (ASCII-вывод, без
 PowerShell):
@@ -747,13 +779,17 @@ tools\update-lists.ps1 -ResetAuto :: очистить lists\hostlist-auto.txt
 
 ```text
 NekoBход.exe            запускатор с иконкой (запрашивает администратора)
-NekoSDK.bat             запуск NekoBhod SDK (авто-UAC или --no-elevate)
+NekoSDK.exe             запускатор NekoBhod SDK с иконкой «ящик с котиком»
+                        (авто-UAC; --no-elevate; выполняет выражение NekoScript)
+NekoSDK.bat             запуск SDK через NekoSDK.exe; резервный путь на PowerShell
 nekobhod.bat            меню в терминале (--sdk открывает SDK)
 nekobhod.ico            иконка кота
 nekobhod-icon.png       превью иконки
+nekobhod-sdk.ico        иконка NekoSDK.exe: ящик с инструментами и котик
+nekobhod-sdk-icon.png   превью иконки SDK
 README.md               краткое описание для GitHub
 docs\manual.md          полное руководство (этот файл)
-docs\sdk.md             руководство NekoBhod SDK: грамматика и все команды
+docs\sdk.md             руководство NekoBhod SDK: язык NekoScript, грамматика и команды
 LICENSE                 MIT для обёртки, меню и скриптов
 THIRD-PARTY.md          сторонние компоненты и их лицензии
 winws2.exe              движок zapret2
@@ -786,7 +822,9 @@ tools\                  служебные скрипты (strategy-test.ps1, au
                         speedtest.ps1, autostart.ps1, fix-x.ps1, fix-fast.ps1,
                         fastping.ps1, sdk.ps1, tg-proxy.ps1, tg-web.ps1,
                         latency.ps1, games.ps1, update.ps1, update-lists.ps1,
-                        autofix.ps1, find-engine.ps1, check-vpn.ps1)
+                        autofix.ps1, find-engine.ps1, check-vpn.ps1,
+                        make-sdk-icon.ps1)
+tools\nekosdk.cs        исходник NekoSDK.exe (компилируется csc.exe из .NET 4.x)
 tools\nkb.exe           быстрый helper (.NET Framework 4.x): vpn, status, start,
                         wait, waitgone, ping, autolists, vt, sleep, probe, ui
 tools\nkb.cs            исходник helper (компилируется csc.exe из .NET 4.x)
@@ -985,4 +1023,4 @@ sub.example.org
 
 ---
 
-*NekoBход v2.8 · собрано для Windows 7 SP1–11 x64 · декабрь 2026*
+*NekoBход v2.9 · собрано для Windows 7 SP1–11 x64 · декабрь 2026*

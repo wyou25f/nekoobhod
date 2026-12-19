@@ -35,25 +35,26 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
 держать старое соединение. Остановить обход — `[2]`, перезапустить — `[3]`.
 Не грузятся превью (обложки) YouTube — `[F]` → `[5]`, затем `Ctrl+F5`.
 
-## Что нового в v2.8
+## Что нового в v2.9
 
-- **Тонкая оптимизация пинга.** Новый пункт `[G]` → `[5]` (и SDK-команды
-  `opt`/`bench`/`pin`) замеряет кандидатов через DNS-over-HTTPS и параллельный
-  `curl --resolve` (HTTPS/HTTP) или чистый TCP для `host:port`, а затем
-  закрепляет самый быстрый рабочий IP в `hosts`. Наборы: GitHub / GitHub Pages,
-  Reddit, Faceit, Radmin VPN, Minecraft и серверы, `games`, `discord`, `all`.
-  Снять закрепление — `[G]` → `[6]` (автофикс не затрагивается).
-- **NekoBhod SDK `[N]`** — короткая консоль тонкой настройки: команды
-  `команда{аргумент}`, последовательности через `+` и `;`, макросы и скрипты
-  `.nkb`. Примеры: `writehere{privet}`, `del{vr}`, `say + joy{AR1}`. Также
-  `NekoSDK.bat`, `nekobhod.bat --sdk`, справка `help` и руководство
-  [docs/sdk.md](docs/sdk.md).
-- **Списки.** Добавлены домены Faceit, Radmin VPN, Minecraft и серверов;
-  IP-диапазоны GitHub Pages и Faceit; приватные и служебные диапазоны из
-  FlowSeal исключены из обхода; список Google/YouTube FlowSeal обновляется
-  автоматически.
-- **Замер и игры.** `[P]` и `[G]` → `[3]` знают Reddit, GitHub Pages, Faceit,
-  Radmin VPN, Minecraft и серверы. Сохранено из v2.7: превью YouTube, уютное
+- **NekoScript — свой программируемый псевдоязык SDK.** Те же короткие
+  команды `команда{аргумент}`, но с комментариями `"(текст в кавычках и
+  скобках)"`, последовательностями через `+`, `;` и ` - `, переменными
+  `set{имя=значение}` / `$имя`, ветвлением `if` / `elseif` / `else` / `end`,
+  циклами `repeat{N}` / `end` с `break` / `continue`, проверками `fail` /
+  `assert` и макросами. Стандартный результат: `command successfully applied`
+  при успехе и `an error occurred in a variable (see below)` + `error: ...`
+  при ошибке. Скрипты `.nkb` стали полноценными программами (пример —
+  `config\sdk-scripts\demo.nkb`), старые команды и `#`-комментарии работают.
+- **`NekoSDK.exe`** — отдельный запускатор SDK с иконкой «ящик
+  с инструментарием, из которого вылазит котик» (`.NET Framework 4.x`,
+  авто-UAC). Поддерживает `NekoSDK.exe "run{demo.nkb}"`,
+  `NekoSDK.exe "echo{faceit.com} + echo{ok}"` и `--no-elevate`.
+  `NekoSDK.bat` остаётся удобной обёрткой, `nekobhod.bat --sdk` и пункт `[N]`
+  меню открывают тот же SDK. Руководство по языку — [docs/sdk.md](docs/sdk.md).
+- **Сохранено из v2.8:** тонкая оптимизация пинга (`[G]` → `[5]`/`[6]`,
+  наборы Faceit, Radmin VPN, Minecraft, Reddit, GitHub, Discord, `games`),
+  обновлённые списки и справочник `docs/sdk.md`; из v2.7 — превью YouTube,
   пурпурное меню и командный режим без анимаций.
 
 ## Меню
@@ -65,7 +66,7 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
 | `[4]` / `[5]` | Пинг и реальные HTTPS-запросы к сайтам |
 | `[6]` / `[7]` | Проверить конфиг / показать лог |
 | `[8]` / `[9]` | Открыть папку / о программе |
-| `[N]` | NekoBhod SDK: короткие команды тонкой настройки |
+| `[N]` | NekoBhod SDK: язык NekoScript и короткие команды тонкой настройки |
 | `[S]` | Скорость: замер сайтов и перебор стратегий |
 | `[X]` | Починить сайт через hosts: x.com, Modrinth, CurseForge |
 | `[D]` | Ускорить Discord (быстрые IP) |
@@ -89,7 +90,9 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
   (общий и Google/YouTube); приватные диапазоны исключены из обхода.
 - `tools\fastping.ps1` — оптимизатор пинга: DoH, параллельный `curl --resolve`
   и TCP-замер, наборы `github/reddit/faceit/radmin/minecraft/games/...`.
-- `tools\sdk.ps1` — NekoBhod SDK: короткие команды, макросы, скрипты `.nkb`.
+- `NekoSDK.exe` + `tools\sdk.ps1` — NekoBhod SDK: язык NekoScript (переменные,
+  ветвление, циклы, макросы), скрипты `.nkb` и команды тонкой настройки;
+  иконка «ящик с котиком» — `nekobhod-sdk.ico`.
 - `hostlist-auto` — движок сам запоминает домены, которые не открылись
   трижды, и начинает обходить их со следующего запроса.
 - Игровой UDP не захватывается: в фильтре только 443 и порты голоса Discord.
@@ -114,7 +117,7 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
 
 Полное руководство: **[docs/manual.md](docs/manual.md)** — все пункты меню,
 устройство профилей, автофикс, Telegram, обновление списков, диагностика и
-ответы на «не работает». Консоль настроек: **[docs/sdk.md](docs/sdk.md)**.
+ответы на «не работает». SDK и язык NekoScript: **[docs/sdk.md](docs/sdk.md)**.
 
 ## Лицензия и авторство
 

@@ -1,14 +1,30 @@
-# NekoBhod SDK — пример скрипта (.nkb)
-# Запуск: run{demo.nkb} в SDK-консоли (или NekoSDK.bat "run{demo.nkb}").
-# Строки с # — комментарии; несколько команд можно писать через + или ;.
+"(NekoScript — пример скрипта .nkb. Запуск: run{demo.nkb} в консоли SDK или NekoSDK.exe с тем же аргументом)"
+"(Комментарии — в кавычках со скобками; # — старый комментарий до конца строки.)"
 
-writehere{Привет из скрипта NekoBhod SDK!}
+writehere{Привет из скрипта NekoBhod SDK!} "(комментарий после команды)"
 say + joy{AR1}
-ver
 
-# Макрос можно объявить прямо в скрипте; $1..$9 — аргументы через |.
-def{ucheba=writehere{Учусь настраивать NekoBход: шаг $1 из $2}}
-ucheba{1|3}
-ucheba{2|3}
-ucheba{3|3}
+"(Последовательности: + ; и дефис с пробелами — вне фигурных скобок)"
+set{service=faceit.com}
+echo{Сервис: $service} "(подстановка переменной)" + echo{шаг выполнен}
+
+"(Ветвление: if / elseif / else / end — каждый блок с новой строки)"
+if{$service == faceit.com}
+echo{$service — в списке игр}
+else
+echo{$service — неизвестный сервис}
+end
+
+"(Цикл: repeat{N} ... end, счётчики $i и $n)"
+repeat{3}
+echo{Учусь настраивать NekoBход: шаг $i из $n}
+end
+
+"(Макросы: def{имя=...}, $1..$9 — аргументы через |, $* — все аргументы)"
+def{ucheba=writehere{Урок $1: $2}}
+ucheba{1|списки}
+ucheba{2|пинг}
 undef{ucheba}
+
+unset{service}
+ver

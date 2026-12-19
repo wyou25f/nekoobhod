@@ -3,12 +3,19 @@
     [switch]$NoBanner
 )
 
-# NekoBhod SDK v2.8 — короткая консоль тонкой настройки.
+# Программный запуск из NekoSDK.exe: выражение передаётся через переменную
+# окружения NEKO_SDK_EXEC, чтобы кавычки комментариев "(...)" не терялись.
+if (-not $Exec -and $env:NEKO_SDK_EXEC) { $Exec = [string]$env:NEKO_SDK_EXEC }
+
+# NekoBhod SDK v2.9 — консоль тонкой настройки и язык NekoScript.
 #
-# Формат команд:  команда{аргумент}, например writehere{privet}, del{vr}.
-# Несколько команд в строке: через + или ; (вне фигурных скобок).
-# Комментарии: # до конца строки. Макросы: def{имя=команды}, $1..$9, $*.
-# Полное руководство: docs\sdk.md. Запуск: NekoSDK.bat или меню [N].
+# NekoScript: команда{аргумент}, например writehere{privet}, del{vr}.
+# Последовательности: + ; и " - " (вне фигурных скобок).
+# Комментарии: "(текст в скобках с кавычками)" и # до конца строки.
+# Переменные: set{имя=значение}, $имя; блоки if{...}/elseif/else/end, repeat{n}/end.
+# Макросы: def{имя=команды}, $1..$9, $*. Статусы: command successfully applied /
+# an error occurred in a variable (see below) + error: <причина>.
+# Полное руководство: docs\sdk.md. Запуск: NekoSDK.exe, NekoSDK.bat, меню [N].
 # Совместимо с Windows 7 SP1 + PowerShell 5.1 (без ANSI-цветов, Write-Host).
 
 $ErrorActionPreference = 'Stop'
@@ -29,12 +36,22 @@ $hostsPath = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
 $excludeHostFile = Join-Path $listsDir 'hostlist-exclude.txt'
 $excludeIpFile = Join-Path $listsDir 'ipset-exclude.txt'
 $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
-$script:Version = '2.8'
+$script:Version = '2.9'
 $script:utf8 = New-Object Text.UTF8Encoding($false)
 $script:macros = @{}
+$script:vars = @{}
 $script:ShouldExit = $false
 $script:LastOk = $true
+$script:LastErrorReason = ''
+$script:LastErrMessage = ''
+$script:StatusCount = 0
+$script:ProgramMode = $false
+$script:SuppressStatus = $false
 $script:RunDepth = 0
+$script:BreakRequested = $false
+$script:ContinueRequested = $false
+$script:InteractiveBlock = New-Object System.Collections.Generic.List[string]
+$script:InteractiveDepth = 0
 
 $script:listNames = [ordered]@{
     nekobhod = 'hostlist-nekobhod.txt'
@@ -50,7 +67,10 @@ $script:CoreVerbs = @(
     'ping', 'test', 'opt', 'apply', 'bench', 'pin', 'unpin', 'unopt', 'remove',
     'add', 'del', 'skip', 'unskip', 'skipip', 'unskipip', 'show', 'autofix',
     'lists', 'run', 'writehere', 'say', 'echo', 'print', 'clear', 'cls',
-    'exit', 'quit', 'q', 'def', 'undef', 'defs', 'macros'
+    'exit', 'quit', 'q', 'def', 'undef', 'defs', 'macros',
+    'set', 'let', 'unset', 'vars', 'fail', 'error', 'assert',
+    'if', 'elseif', 'elif', 'else', 'end', 'repeat', 'break', 'continue',
+    'language'
 )
 
 foreach ($d in @($listsDir, $configDir, $logsDir)) {
@@ -64,7 +84,44 @@ foreach ($d in @($listsDir, $configDir, $logsDir)) {
 function Write-Ok([string]$t) { Write-Host ('  [ok] ' + $t) -ForegroundColor Green }
 function Write-Info([string]$t) { Write-Host ('  ' + $t) -ForegroundColor Gray }
 function Write-Warn([string]$t) { Write-Host ('  [!] ' + $t) -ForegroundColor Yellow }
-function Write-Err([string]$t) { Write-Host ('  [x] ' + $t) -ForegroundColor Red }
+
+function Get-NsErrorReason([string]$t) {
+    if (-not $t) { return 'execution failed' }
+    $l = $t.ToLowerInvariant()
+    if ($l -match 'переменная \$|не задана|не найдено|не найден|не найдена|нет файла|нет |не знаю|отсутств') { return 'resource not found' }
+    if ($l -match 'неизвестн') { return 'unknown command' }
+    if ($l -match 'прав|администратор') { return 'permission denied' }
+    if ($l -match 'соединен|нет соединения|timeout|сети') { return 'connection failed' }
+    if ($l -match 'не закрыт|лишн|ожидал|скобк|формат|синтаксис') { return 'invalid syntax' }
+    if ($l -match 'недопустим|не похоже|укажите|аргумент|пример|число|домен|ip') { return 'invalid argument' }
+    if ($l -match 'не удалось|ошибка|завершился с кодом') { return 'execution failed' }
+    return 'execution failed'
+}
+
+function Write-Err([string]$t) {
+    Write-Host ('  [x] ' + $t) -ForegroundColor Red
+    $script:LastErrMessage = $t
+    $script:LastErrorReason = Get-NsErrorReason $t
+    $script:LastOk = $false
+}
+
+function Set-NsError([string]$reason, [string]$t) {
+    Write-Host ('  [x] ' + $t) -ForegroundColor Red
+    $script:LastErrMessage = $t
+    $script:LastErrorReason = $reason
+    $script:LastOk = $false
+}
+
+function Write-NsStatus {
+    $script:StatusCount++
+    if ($script:LastOk) {
+        Write-Host '  command successfully applied' -ForegroundColor Green
+    } else {
+        $reason = if ($script:LastErrorReason) { $script:LastErrorReason } else { 'execution failed' }
+        Write-Host '  an error occurred in a variable (see below)' -ForegroundColor Red
+        Write-Host ('    error: ' + $reason) -ForegroundColor Red
+    }
+}
 
 function Write-SdkLog([string]$text) {
     try {
@@ -186,6 +243,37 @@ function Split-RawArgs([string]$raw) {
     return @($s -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
 }
 
+function Remove-NsComments([string]$text) {
+    if ($null -eq $text) { return '' }
+    $sb = New-Object System.Text.StringBuilder
+    $n = $text.Length
+    $i = 0
+    $depth = 0
+    while ($i -lt $n) {
+        $ch = $text[$i]
+        if ($ch -eq '{') { $depth++; [void]$sb.Append($ch); $i++; continue }
+        if ($ch -eq '}') { if ($depth -gt 0) { $depth-- }; [void]$sb.Append($ch); $i++; continue }
+        if ($depth -eq 0 -and $ch -eq '"' -and ($i + 1) -lt $n -and $text[$i + 1] -eq '(') {
+            $i += 2
+            $closed = $false
+            while (($i + 1) -lt $n) {
+                if ($text[$i] -eq ')' -and $text[$i + 1] -eq '"') { $i += 2; $closed = $true; break }
+                if ($text[$i] -eq "`n") { [void]$sb.Append("`n") }
+                $i++
+            }
+            if (-not $closed) { throw 'не закрыт комментарий "(' }
+            continue
+        }
+        if ($depth -eq 0 -and $ch -eq '#') {
+            while ($i -lt $n -and $text[$i] -ne "`n") { $i++ }
+            continue
+        }
+        [void]$sb.Append($ch)
+        $i++
+    }
+    return $sb.ToString()
+}
+
 function Split-Commands([string]$line) {
     $out = New-Object System.Collections.Generic.List[string]
     $sb = New-Object System.Text.StringBuilder
@@ -200,8 +288,12 @@ function Split-Commands([string]$line) {
             [void]$sb.Append($ch)
             continue
         }
-        if ($depth -eq 0 -and $ch -eq '#') { break }
-        if ($depth -eq 0 -and ($ch -eq ';' -or $ch -eq '+')) {
+        $isSep = $false
+        if ($depth -eq 0) {
+            if ($ch -eq ';' -or $ch -eq '+') { $isSep = $true }
+            elseif ($ch -eq '-' -and ($i -eq 0 -or [char]::IsWhiteSpace($line[$i - 1])) -and ($i -eq $n - 1 -or [char]::IsWhiteSpace($line[$i + 1]))) { $isSep = $true }
+        }
+        if ($isSep) {
             $seg = $sb.ToString().Trim()
             if ($seg) { $out.Add($seg) }
             [void]$sb.Clear()
@@ -238,6 +330,41 @@ function Parse-Segment([string]$seg) {
     if ($depth -ne 0) { throw 'не закрыта фигурная скобка {' }
     $rawArgs = $rest.Substring(1, $rest.Length - 2)
     return @{ Verb = $verb; Args = $rawArgs }
+}
+
+function Expand-NsVars([string]$text) {
+    if ($null -eq $text) { return '' }
+    if ($text.IndexOf('$') -lt 0) { return $text }
+    $sb = New-Object System.Text.StringBuilder
+    $n = $text.Length
+    $i = 0
+    while ($i -lt $n) {
+        $c = $text[$i]
+        if ($c -ne '$') { [void]$sb.Append($c); $i++; continue }
+        if (($i + 1) -lt $n -and $text[$i + 1] -eq '$') { [void]$sb.Append('$'); $i += 2; continue }
+        $name = ''
+        $next = $i + 1
+        if (($i + 1) -lt $n -and $text[$i + 1] -eq '{') {
+            $j = $text.IndexOf('}', $i + 2)
+            if ($j -gt ($i + 2)) {
+                $cand = $text.Substring($i + 2, $j - $i - 2)
+                if ($cand -match '^[A-Za-z_][A-Za-z0-9_]*$') { $name = $cand; $next = $j + 1 }
+            }
+        } else {
+            $j = $i + 1
+            while ($j -lt $n -and (([string]$text[$j]) -match '[A-Za-z0-9_]')) { $j++ }
+            if ($j -gt ($i + 1)) {
+                $cand = $text.Substring($i + 1, $j - $i - 1)
+                if ($cand -match '^[A-Za-z_][A-Za-z0-9_]*$') { $name = $cand; $next = $j }
+            }
+        }
+        if (-not $name) { [void]$sb.Append('$'); $i++; continue }
+        $key = $name.ToLowerInvariant()
+        if (-not $script:vars.ContainsKey($key)) { throw ('переменная $' + $name + ' не задана') }
+        [void]$sb.Append([string]$script:vars[$key])
+        $i = $next
+    }
+    return $sb.ToString()
 }
 
 # ------------------------------------------------------------------ правки списков
@@ -647,10 +774,59 @@ function Show-ListsSummary {
     $script:LastOk = $true
 }
 
+function Show-NsVars {
+    Write-Host ''
+    Write-Host '  Переменные NekoScript' -ForegroundColor Magenta
+    if ($script:vars.Count -eq 0) {
+        Write-Host '    переменных нет (пример: set{site=faceit.com})' -ForegroundColor Gray
+    } else {
+        foreach ($k in ($script:vars.Keys | Sort-Object)) {
+            Write-Host ('    ' + $k.PadRight(16)) -NoNewline -ForegroundColor White
+            Write-Host (' = ' + $script:vars[$k]) -ForegroundColor Gray
+        }
+    }
+    Write-Host ''
+    $script:LastOk = $true
+}
+
+function Set-NsVariable([string]$raw) {
+    if ($null -eq $raw -or -not $raw.Trim()) {
+        Write-Err 'формат: set{имя=значение} (синоним: let)'
+        return
+    }
+    $eq = $raw.IndexOf('=')
+    if ($eq -lt 1) { Write-Err 'формат: set{имя=значение}'; return }
+    $name = $raw.Substring(0, $eq).Trim()
+    $val = $raw.Substring($eq + 1)
+    if ($name -notmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
+        Write-Err ('недопустимое имя переменной «' + $name + '» (латиница, цифры, _, с буквы или _)')
+        return
+    }
+    try { $val = Expand-NsVars $val } catch { Write-Err $_.Exception.Message; return }
+    $key = $name.ToLowerInvariant()
+    $script:vars[$key] = $val
+    Write-Ok ('переменная ' + $key + ' = ' + $val)
+    Write-SdkLog ('set ' + $key + '=' + $val)
+    $script:LastOk = $true
+}
+
+function Remove-NsVariable([string]$raw) {
+    $name = if ($null -eq $raw) { '' } else { $raw.Trim().ToLowerInvariant() }
+    if (-not $name) { Write-Err 'укажите имя: unset{имя}'; return }
+    if (-not $script:vars.ContainsKey($name)) {
+        Write-Info ('переменной «' + $name + '» нет')
+        $script:LastOk = $true; return
+    }
+    [void]$script:vars.Remove($name)
+    Write-Ok ('переменная удалена: ' + $name)
+    Write-SdkLog ('unset ' + $name)
+    $script:LastOk = $true
+}
+
 function Show-Target([string]$raw) {
     $a = if ($null -eq $raw) { '' } else { $raw.Trim().ToLowerInvariant() }
     if (-not $a) {
-        Write-Err 'укажите, что показать: show{hosts|conf|lists|macros|log|exclude|games|cloud|youtube|ai|nekobhod}'
+        Write-Err 'укажите, что показать: show{hosts|conf|lists|macros|vars|log|exclude|games|cloud|youtube|ai|nekobhod}'
         $script:LastOk = $false; return
     }
     switch ($a) {
@@ -659,6 +835,7 @@ function Show-Target([string]$raw) {
         'config' { Show-FileHead (Join-Path $configDir 'nekobhod.conf') 120 }
         'lists' { Show-ListsSummary }
         'macros' { Show-Macros }
+        'vars' { Show-NsVars }
         'log' { Show-FileTail $logFile 40 }
         'exclude' {
             Write-Host ''
@@ -675,7 +852,7 @@ function Show-Target([string]$raw) {
                 if (Test-Path -LiteralPath $cand) { $p = $cand }
             }
             if (-not $p) {
-                Write-Err ('не знаю, что показать: «' + $a + '». Пример: show{hosts}, show{conf}, show{games}, show{lists}')
+                Write-Err ('не знаю, что показать: «' + $a + '». Пример: show{hosts}, show{conf}, show{vars}, show{lists}')
                 $script:LastOk = $false; return
             }
             Show-FileHead $p 80
@@ -903,14 +1080,11 @@ function Invoke-ScriptFile([string]$raw) {
     $script:RunDepth++
     $ok = $true
     try {
-        foreach ($ln in $lines) {
-            if ($script:ShouldExit) { break }
-            $t = ([string]$ln).Trim()
-            if (-not $t -or $t.StartsWith('#')) { continue }
-            Invoke-InputLine $t
-            if (-not $script:LastOk) { $ok = $false }
-        }
-    } finally { $script:RunDepth-- }
+        Invoke-InputText ($lines -join "`n") 0 $true
+        $ok = [bool]$script:LastOk
+    } finally {
+        $script:RunDepth--
+    }
     if (-not $ok) { Write-Warn ('скрипт завершился с ошибками: ' + [IO.Path]::GetFileName($found)) }
     $script:LastOk = $ok
 }
@@ -982,7 +1156,7 @@ function Remove-MacroDef([string]$raw) {
 }
 
 function Invoke-Macro([string]$name, [string]$rawArgs, [int]$depth) {
-    if ($depth -gt 8) { Write-Err 'слишком глубокая вложенность макросов'; $script:LastOk = $false; return }
+    if ($depth -gt 8) { Write-Err 'слишком глубокая вложенность макросов'; return }
     $body = [string]$script:macros[$name]
     $argList = @()
     if ($null -ne $rawArgs -and $rawArgs.Length -gt 0) { $argList = @($rawArgs -split '\|') }
@@ -991,7 +1165,20 @@ function Invoke-Macro([string]$name, [string]$rawArgs, [int]$depth) {
         $body = $body.Replace('$' + [string]$i, $val)
     }
     $body = $body.Replace('$*', ($argList -join ' '))
-    Invoke-InputText $body ($depth + 1)
+    Invoke-InputText $body ($depth + 1) $true
+}
+
+function Set-NsFail([string]$raw) {
+    $reason = if ($null -eq $raw -or -not $raw.Trim()) { 'execution failed' } else { $raw.Trim().ToLowerInvariant() }
+    Set-NsError $reason $reason
+}
+
+function Test-NsAssert([string]$raw) {
+    if ($null -eq $raw -or -not $raw.Trim()) { Set-NsError 'invalid syntax' 'assert: нужен аргумент'; return }
+    $cond = $false
+    try { $cond = Test-NsCondition $raw } catch { Set-NsError 'invalid syntax' ('assert: ' + $_.Exception.Message); return }
+    if ($cond) { $script:LastOk = $true; return }
+    Set-NsError 'assertion failed' ('условие не выполнено: ' + $raw.Trim())
 }
 
 # ------------------------------------------------------------------ статус и справка
@@ -1038,7 +1225,7 @@ function Show-Status {
         }
     }
     Write-Host ('  списки: ' + $lf.Count + ' файлов, ' + $dataTotal + ' доменов') -ForegroundColor Gray
-    Write-Host ('  макросов: ' + $script:macros.Count) -ForegroundColor Gray
+    Write-Host ('  переменных: ' + $script:vars.Count + ' · макросов: ' + $script:macros.Count) -ForegroundColor Gray
     Write-Host ''
     $script:LastOk = $true
 }
@@ -1067,10 +1254,20 @@ $script:CmdHelp = [ordered]@{
     'show'      = @('show{что}', 'показать hosts-блоки, конфиг, списки, макросы, журнал', 'Что: hosts, conf, lists, macros, log, exclude, а также games/cloud/youtube/ai/nekobhod', 'Пример: show{hosts}')
     'autofix'   = @('autofix{all|youtube|modrinth|status|log|reset}', 'запустить автофикс или его часть', 'Примеры: autofix{youtube}, autofix{log}')
     'lists'     = @('lists{update|verify|reset}', 'обновить, проверить или сбросить списки (FlowSeal/Cloudflare/...)', 'Пример: lists{verify}')
-    'run'       = @('run{файл}', 'выполнить скрипт .nkb (config\sdk-scripts\, config\, корень)', 'Пример: run{demo.nkb}')
-    'def'       = @('def{имя=команды}', 'создать макрос (хранится в config\sdk.macros)', 'Подстановки: $1..$9 — аргументы через |, $* — все аргументы.', 'Пример: def{hi=writehere{Привет, $1!}}')
+    'run'       = @('run{файл}', 'выполнить скрипт NekoScript .nkb (config\sdk-scripts\, config\, корень)', 'Пример: run{demo.nkb}')
+    'def'       = @('def{имя=команды}', 'создать макрос NekoScript (хранится в config\sdk.macros)', 'Подстановки: $1..$9 — аргументы через |, $* — все аргументы.', 'Пример: def{hi=writehere{Привет, $1!}}')
     'undef'     = @('undef{имя}', 'удалить макрос', 'Пример: undef{hi}')
     'defs'      = @('defs', 'показать пользовательские макросы (синоним: macros)')
+    'set'       = @('set{имя=значение}', 'задать переменную NekoScript (синонимы: let)', 'Обращение: $имя или ${имя}; $$ —Literal $.', 'Пример: set{site=faceit.com} + echo{$site}')
+    'unset'     = @('unset{имя}', 'удалить переменную', 'Пример: unset{site}')
+    'vars'      = @('vars', 'показать переменные NekoScript (синоним: show{vars})')
+    'if'        = @('if{условие} ... elseif{условие} ... else ... end', 'ветвление NekoScript (блок пишется построчно)', 'Операторы: ==, !=, >, <, >=, <=, contains, notcontains, startswith, endswith, in, exists.', 'Пример: if{$site == faceit.com} + echo{Faceit!} + else + echo{нет} + end (каждая строка отдельно)')
+    'repeat'    = @('repeat{N} ... end', 'повторить блок N раз (1..10000); счётчик — $i, всего — $n', 'Пример: repeat{3} + echo{шаг $i} + end (каждая строка отдельно)')
+    'break'     = @('break', 'выйти из ближайшего repeat')
+    'continue'  = @('continue', 'перейти к следующей итерации repeat')
+    'fail'      = @('fail{причина}', 'завершить команду ошибкой с причиной (синоним: error)', 'Пример: fail{resource not found} -> error: resource not found')
+    'assert'    = @('assert{условие}', 'проверить условие; при неудаче — ошибка assertion failed', 'Пример: assert{$x == 1}')
+    'language'  = @('NekoScript: команда{аргумент}; + ; " - "; "(комментарий)"', 'псевдоязык SDK: команды, последовательности, переменные, блоки, комментарии', 'Комментарии: "(в скобках с кавычками)" и #. Разделители: + ; и " - ".', 'Переменные: set{имя=значение}, $имя. Блоки: if{...}/elseif/else/end, repeat{n}/end.', 'Успех: command successfully applied. Ошибка: an error occurred in a variable (see below) / error: <причина>.')
     'clear'     = @('clear', 'очистить экран (синоним: cls)')
     'exit'      = @('exit', 'выйти из SDK (синонимы: quit, q)')
 }
@@ -1079,9 +1276,10 @@ function Show-HelpCmd([string]$raw) {
     $topic = if ($null -eq $raw) { '' } else { $raw.Trim().ToLowerInvariant() }
     if (-not $topic -or $topic -eq 'all' -or $topic -eq 'commands') {
         Write-Host ''
-        Write-Host '  NekoBhod SDK — короткие команды' -ForegroundColor Magenta
+        Write-Host '  NekoBhod SDK · язык NekoScript — короткие команды' -ForegroundColor Magenta
         Write-Host '  Формат: команда{аргумент} или просто команда. Пробелы внутри { } сохраняются.' -ForegroundColor Gray
-        Write-Host '  Несколько команд в строке: через + или ; (вне фигурных скобок). Комментарий: #.' -ForegroundColor Gray
+        Write-Host '  Последовательности: + ; или " - " (вне скобок). Комментарии: "(текст)" и #.' -ForegroundColor Gray
+        Write-Host '  Переменные: set{имя=значение}, $имя. Блоки: if{...}/elseif/else/end, repeat{n}/end.' -ForegroundColor Gray
         Write-Host ''
         Write-Host '  Команды:' -ForegroundColor Cyan
         foreach ($k in $script:CmdHelp.Keys) {
@@ -1094,18 +1292,18 @@ function Show-HelpCmd([string]$raw) {
         foreach ($ex in @(
             'writehere{privet}',
             'del{vr}',
-            'say + joy{AR1}',
-            'ping{games}',
+            'echo{faceit.com} "(комментарий в кавычках скобках)" - say + joy{AR1}',
+            'set{site=faceit.com} + echo{$site}',
+            'def{hi=writehere{Привет, $1!}} + hi{мир}',
             'opt{games}',
             'pin{play.cubecraft.net:25565}',
-            'def{hi=writehere{Привет, $1!}} + hi{мир}',
-            'add{games:example.com}; show{games}',
+            'if{$site == faceit.com} ... else ... end "(блок в .nkb построчно)"',
             'run{demo.nkb}'
         )) {
             Write-Host ('    ' + $ex) -ForegroundColor White
         }
         Write-Host ''
-        Write-Host '  Подробнее: help{команда} · docs\sdk.md · скрипты: config\sdk-scripts\*.nkb' -ForegroundColor DarkGray
+        Write-Host '  Подробнее: help{language} · help{команда} · docs\sdk.md · config\sdk-scripts\*.nkb' -ForegroundColor DarkGray
         Write-Host ''
         $script:LastOk = $true
         return
@@ -1113,7 +1311,9 @@ function Show-HelpCmd([string]$raw) {
     $alias = @{
         'apply' = 'opt'; 'remove' = 'unpin'; 'unopt' = 'unpin'; 'cls' = 'clear';
         'print' = 'writehere'; 'echo' = 'writehere'; 'say' = 'writehere'; 'version' = 'ver';
-        'about' = 'ver'; 'macros' = 'defs'; 'q' = 'exit'; 'quit' = 'exit'; 'online' = 'status'
+        'about' = 'ver'; 'macros' = 'defs'; 'q' = 'exit'; 'quit' = 'exit'; 'online' = 'status';
+        'let' = 'set'; 'error' = 'fail'; 'script' = 'language'; 'ns' = 'language';
+        'elseif' = 'if'; 'elif' = 'if'; 'end' = 'if'; 'else' = 'if'
     }
     if ($alias.ContainsKey($topic)) { $topic = $alias[$topic] }
     if ($script:CmdHelp.Contains($topic)) {
@@ -1132,11 +1332,12 @@ function Show-HelpCmd([string]$raw) {
 
 function Show-Version {
     Write-Host ''
-    Write-Host ('  NekoBhod SDK v' + $script:Version) -ForegroundColor Magenta
+    Write-Host ('  NekoBhod SDK v' + $script:Version + ' · язык NekoScript') -ForegroundColor Magenta
     Write-Host ('  Папка: ' + $root) -ForegroundColor Gray
     Write-Host ('  PowerShell: ' + $PSVersionTable.PSVersion.ToString() + ' · права администратора: ' + $(if (Test-Admin) { 'да' } else { 'нет' })) -ForegroundColor Gray
-    Write-Host '  Команды: команда{аргумент}; последовательности: + и ;; макросы: def{имя=...}.' -ForegroundColor Gray
-    Write-Host '  Руководство: docs\sdk.md · HELP в консоли: help' -ForegroundColor DarkGray
+    Write-Host '  Команды: команда{аргумент}; + ; " - "; комментарии "(...)" и #.' -ForegroundColor Gray
+    Write-Host '  Переменные, if/elseif/else/end, repeat/end, макросы def{...}, скрипты .nkb.' -ForegroundColor Gray
+    Write-Host '  Руководство: docs\sdk.md · HELP в консоли: help или help{language}' -ForegroundColor DarkGray
     Write-Host ''
     $script:LastOk = $true
 }
@@ -1145,13 +1346,13 @@ function Show-Version {
 
 function Show-Banner {
     Write-Host ''
-    Write-Host ('   /\_/\    NekoBhod SDK v' + $script:Version) -ForegroundColor Magenta
-    Write-Host '  ( o.o )   тонкая настройка: hosts, списки, пинг, макросы' -ForegroundColor White
-    Write-Host '   > ^ <    help · writehere{privet} · del{vr} · say + joy{AR1}' -ForegroundColor DarkGray
+    Write-Host ('   /\_/\    NekoBhod SDK v' + $script:Version + ' · NekoScript') -ForegroundColor Magenta
+    Write-Host '  ( o.o )   тонкая настройка: hosts, списки, пинг, макросы, скрипты' -ForegroundColor White
+    Write-Host '   > ^ <    help · echo{faceit.com} · say + joy{AR1} · "(комментарий)"' -ForegroundColor DarkGray
     Write-Host ''
     if (-not (Test-Admin)) {
-        Write-Host '  Режим без прав администратора: просмотр, списки и макросы доступны,' -ForegroundColor Yellow
-        Write-Host '  а pin/opt/start/stop требуют запуска от администратора (NekoSDK.bat или меню [N]).' -ForegroundColor Yellow
+        Write-Host '  Режим без прав администратора: просмотр, списки, макросы и NekoScript доступны,' -ForegroundColor Yellow
+        Write-Host '  а pin/opt/start/stop требуют запуска от администратора (NekoSDK.exe, меню [N]).' -ForegroundColor Yellow
         Write-Host ''
     }
 }
@@ -1163,24 +1364,253 @@ function Write-Prompt {
     Write-Host '> ' -NoNewline -ForegroundColor DarkGray
 }
 
-# ------------------------------------------------------------------ разбор и выполнение
+# ------------------------------------------------------------------ NekoScript: разбор и выполнение
+
+function Get-NsBlockLine([string]$t, [int]$ln) {
+    $segs = @()
+    try { $segs = @(Split-Commands $t) } catch { throw ('строка ' + $ln + ': ' + $_.Exception.Message) }
+    if ($segs.Count -ne 1) {
+        if ($t -match '^(if|elseif|elif|else|repeat|end)(\s|\{|$)') {
+            throw ('строка ' + $ln + ': блок пишется отдельной строкой')
+        }
+        return @{ Kind = 'stmt' }
+    }
+    $parsed = $null
+    try { $parsed = Parse-Segment $segs[0] } catch { throw ('строка ' + $ln + ': ' + $_.Exception.Message) }
+    $v = $parsed.Verb
+    if ($v -in @('if', 'elseif', 'elif', 'repeat')) {
+        if ($null -eq $parsed.Args) { throw ('строка ' + $ln + ': после ' + $v + ' нужны { }') }
+        return @{ Kind = 'block'; Verb = $v; Args = $parsed.Args }
+    }
+    if ($v -eq 'else') {
+        if ($null -ne $parsed.Args) { throw ('строка ' + $ln + ': else пишется без аргумента') }
+        return @{ Kind = 'block'; Verb = 'else'; Args = $null }
+    }
+    if ($v -eq 'end') {
+        if ($null -ne $parsed.Args) { throw ('строка ' + $ln + ': end пишется без аргумента') }
+        return @{ Kind = 'block'; Verb = 'end'; Args = $null }
+    }
+    return @{ Kind = 'stmt' }
+}
+
+function Read-NsNodes([string[]]$lines, [hashtable]$state, [bool]$stopAtBoundary) {
+    $list = New-Object System.Collections.Generic.List[object]
+    while ($state.Pos -lt $lines.Count) {
+        $raw = [string]$lines[$state.Pos]
+        $ln = $state.Pos + 1
+        $t = $raw.Trim()
+        if (-not $t) { $state.Pos++; continue }
+        $info = Get-NsBlockLine $t $ln
+        if ($info.Kind -eq 'stmt') {
+            $state.Pos++
+            $list.Add(@{ Type = 'cmd'; Text = $t; Line = $ln })
+            continue
+        }
+        $verb = $info.Verb
+        if ($verb -in @('else', 'elseif', 'elif', 'end')) {
+            if ($stopAtBoundary) { return $list.ToArray() }
+            throw ('строка ' + $ln + ': неожиданное «' + $verb + '» без открытого блока')
+        }
+        $state.Pos++
+        if ($verb -eq 'if') {
+            $branches = New-Object System.Collections.Generic.List[object]
+            $cond = $info.Args
+            $closed = $false
+            while ($true) {
+                $body = @(Read-NsNodes $lines $state $true)
+                $branches.Add(@{ Cond = $cond; Body = $body })
+                if ($state.Pos -ge $lines.Count) { throw ('строка ' + $ln + ': if без end') }
+                $bln = $state.Pos + 1
+                $bt = ([string]$lines[$state.Pos]).Trim()
+                $binfo = Get-NsBlockLine $bt $bln
+                if ($binfo.Kind -ne 'block') { throw ('строка ' + $bln + ': ожидался elseif/else/end') }
+                $state.Pos++
+                if ($binfo.Verb -in @('elseif', 'elif')) { $cond = $binfo.Args; continue }
+                if ($binfo.Verb -eq 'else') {
+                    $elseBody = @(Read-NsNodes $lines $state $true)
+                    $branches.Add(@{ Cond = $null; Body = $elseBody })
+                    if ($state.Pos -ge $lines.Count) { throw ('строка ' + $ln + ': if без end') }
+                    $eln = $state.Pos + 1
+                    $et = ([string]$lines[$state.Pos]).Trim()
+                    $einfo = Get-NsBlockLine $et $eln
+                    if ($einfo.Kind -ne 'block' -or $einfo.Verb -ne 'end') { throw ('строка ' + $eln + ': ожидался end') }
+                    $state.Pos++
+                    $closed = $true
+                    break
+                }
+                if ($binfo.Verb -eq 'end') { $closed = $true; break }
+                throw ('строка ' + $bln + ': ожидался elseif/else/end')
+            }
+            if (-not $closed) { throw ('строка ' + $ln + ': if без end') }
+            $list.Add(@{ Type = 'if'; Branches = $branches.ToArray(); Line = $ln })
+            continue
+        }
+        if ($verb -eq 'repeat') {
+            $body = @(Read-NsNodes $lines $state $true)
+            if ($state.Pos -ge $lines.Count) { throw ('строка ' + $ln + ': repeat без end') }
+            $eln = $state.Pos + 1
+            $et = ([string]$lines[$state.Pos]).Trim()
+            $einfo = Get-NsBlockLine $et $eln
+            if ($einfo.Kind -ne 'block' -or $einfo.Verb -ne 'end') { throw ('строка ' + $eln + ': ожидался end') }
+            $state.Pos++
+            $list.Add(@{ Type = 'repeat'; Count = $info.Args; Body = $body; Line = $ln })
+            continue
+        }
+    }
+    return $list.ToArray()
+}
+
+function Parse-NsProgram([string[]]$lines) {
+    $state = @{ Pos = 0 }
+    $nodes = @(Read-NsNodes $lines $state $false)
+    return $nodes
+}
+
+function Test-NsCondition([string]$raw) {
+    $s = (Expand-NsVars ([string]$raw)).Trim()
+    if (-not $s) { return $false }
+    if ($s -match '^exists\s+(.+)$') {
+        $p = $Matches[1].Trim().Trim([char[]]@('"', "'"))
+        if ($p -and (Test-Path -LiteralPath $p)) { return $true }
+        $alt = Join-Path $root $p
+        if (Test-Path -LiteralPath $alt) { return $true }
+        return $false
+    }
+    $op = ''
+    $left = ''
+    $right = ''
+    if ($s -match '^(.*?)\s+(notcontains|contains|startswith|endswith|isnot|is|notin|in)\s+(.*)$') {
+        $left = $Matches[1].Trim(); $op = $Matches[2].ToLowerInvariant(); $right = $Matches[3].Trim()
+    } elseif ($s -match '^(.*?)\s*(==|!=|>=|<=|>|<)\s*(.*)$') {
+        $left = $Matches[1].Trim(); $op = $Matches[2]; $right = $Matches[3].Trim()
+    } else {
+        $low = $s.ToLowerInvariant()
+        return -not ($low -in @('', '0', 'false', 'no', 'off', 'нет', 'ложь'))
+    }
+    $left = $left.Trim([char[]]@('"', "'"))
+    $right = $right.Trim([char[]]@('"', "'"))
+    if ($op -eq '==' -or $op -eq 'is') { return ($left -ieq $right) }
+    if ($op -eq '!=' -or $op -eq 'isnot') { return ($left -ine $right) }
+    if ($op -eq 'contains') { return ($left.IndexOf($right, [StringComparison]::OrdinalIgnoreCase) -ge 0) }
+    if ($op -eq 'notcontains') { return ($left.IndexOf($right, [StringComparison]::OrdinalIgnoreCase) -lt 0) }
+    if ($op -eq 'startswith') { return $left.StartsWith($right, [StringComparison]::OrdinalIgnoreCase) }
+    if ($op -eq 'endswith') { return $left.EndsWith($right, [StringComparison]::OrdinalIgnoreCase) }
+    if ($op -eq 'in' -or $op -eq 'notin') {
+        $found = $false
+        foreach ($it in @($right -split '\|')) {
+            $v = $it.Trim().Trim([char[]]@('"', "'"))
+            if ($left -ieq $v) { $found = $true; break }
+        }
+        if ($op -eq 'notin') { return (-not $found) }
+        return $found
+    }
+    $ln = 0.0
+    $rn = 0.0
+    $bothNum = [double]::TryParse($left, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$ln) -and [double]::TryParse($right, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$rn)
+    if ($bothNum) {
+        if ($op -eq '>') { return ($ln -gt $rn) }
+        if ($op -eq '<') { return ($ln -lt $rn) }
+        if ($op -eq '>=') { return ($ln -ge $rn) }
+        if ($op -eq '<=') { return ($ln -le $rn) }
+    }
+    $cmp = [string]::Compare($left, $right, [StringComparison]::OrdinalIgnoreCase)
+    if ($op -eq '>') { return ($cmp -gt 0) }
+    if ($op -eq '<') { return ($cmp -lt 0) }
+    if ($op -eq '>=') { return ($cmp -ge 0) }
+    if ($op -eq '<=') { return ($cmp -le 0) }
+    return $false
+}
+
+function Invoke-NsNodes([object[]]$nodes, [int]$depth = 0) {
+    $allOk = $true
+    if ($null -eq $nodes) { $script:LastOk = $true; return }
+    foreach ($node in @($nodes)) {
+        if ($script:ShouldExit) { break }
+        if ($script:BreakRequested -or $script:ContinueRequested) { break }
+        $nt = [string]$node.Type
+        if ($nt -eq 'cmd') {
+            Invoke-InputLine ([string]$node.Text) $depth
+            if (-not $script:LastOk) { $allOk = $false }
+            continue
+        }
+        if ($nt -eq 'if') {
+            foreach ($br in @($node.Branches)) {
+                $take = $false
+                if ($null -eq $br.Cond) { $take = $true }
+                else {
+                    try { $take = [bool](Test-NsCondition ([string]$br.Cond)) }
+                    catch {
+                        Set-NsError 'invalid syntax' ('условие: ' + $_.Exception.Message)
+                        $allOk = $false
+                        $take = $false
+                        break
+                    }
+                }
+                if ($take) {
+                    Invoke-NsNodes @($br.Body) $depth
+                    if (-not $script:LastOk) { $allOk = $false }
+                    break
+                }
+            }
+            continue
+        }
+        if ($nt -eq 'repeat') {
+            $val = ''
+            try { $val = (Expand-NsVars ([string]$node.Count)).Trim() } catch {
+                Set-NsError 'invalid syntax' ('repeat: ' + $_.Exception.Message)
+                $allOk = $false
+                continue
+            }
+            $n = 0
+            if (-not [int]::TryParse($val, [ref]$n) -or $n -lt 0 -or $n -gt 10000) {
+                Set-NsError 'invalid argument' ('repeat: нужно число от 0 до 10000, получено «' + $val + '»')
+                $allOk = $false
+                continue
+            }
+            $hadI = $script:vars.ContainsKey('i'); $oldI = if ($hadI) { $script:vars['i'] } else { $null }
+            $hadN = $script:vars.ContainsKey('n'); $oldN = if ($hadN) { $script:vars['n'] } else { $null }
+            $script:vars['n'] = [string]$n
+            for ($k = 1; $k -le $n; $k++) {
+                if ($script:ShouldExit) { break }
+                $script:vars['i'] = [string]$k
+                $script:BreakRequested = $false
+                $script:ContinueRequested = $false
+                Invoke-NsNodes @($node.Body) $depth
+                if (-not $script:LastOk) { $allOk = $false }
+                if ($script:ShouldExit) { break }
+                if ($script:BreakRequested) { $script:BreakRequested = $false; $script:ContinueRequested = $false; break }
+                if ($script:ContinueRequested) { $script:ContinueRequested = $false; continue }
+            }
+            $script:BreakRequested = $false
+            $script:ContinueRequested = $false
+            if ($hadI) { $script:vars['i'] = $oldI } else { [void]$script:vars.Remove('i') }
+            if ($hadN) { $script:vars['n'] = $oldN } else { [void]$script:vars.Remove('n') }
+            continue
+        }
+    }
+    $script:LastOk = $allOk
+}
 
 function Invoke-Segment([string]$seg, [int]$depth = 0) {
-    if ($depth -gt 8) { Write-Err 'слишком глубокая вложенность команд'; $script:LastOk = $false; return }
+    if ($depth -gt 8) { Write-Err 'слишком глубокая вложенность команд'; return }
     $parsed = $null
     try {
         $parsed = Parse-Segment $seg
     } catch {
-        Write-Err $_.Exception.Message
+        Set-NsError 'invalid syntax' $_.Exception.Message
         Write-SdkLog ('parse error: ' + $seg + ' — ' + $_.Exception.Message)
-        $script:LastOk = $false; return
+        return
     }
     if (-not $parsed) { $script:LastOk = $true; return }
     $verb = $parsed.Verb
     $rawArgs = $parsed.Args
     try {
+        if ($verb -notin @('def', 'set', 'let')) {
+            if ($null -ne $rawArgs) { $rawArgs = Expand-NsVars $rawArgs }
+        }
         switch ($verb) {
             'help' { Show-HelpCmd $rawArgs; return }
+            { $_ -in @('language', 'script', 'ns') } { Show-HelpCmd 'language'; return }
             { $_ -in @('ver', 'version', 'about') } { Show-Version; return }
             'status' { Show-Status; return }
             { $_ -in @('start', 'stop', 'restart') } { Invoke-EngineAction $verb; return }
@@ -1213,54 +1643,128 @@ function Invoke-Segment([string]$seg, [int]$depth = 0) {
             'def' { Set-MacroDef $rawArgs; return }
             'undef' { Remove-MacroDef $rawArgs; return }
             { $_ -in @('defs', 'macros') } { Show-Macros; return }
+            { $_ -in @('set', 'let') } { Set-NsVariable $rawArgs; return }
+            'unset' { Remove-NsVariable $rawArgs; return }
+            'vars' { Show-NsVars; return }
+            { $_ -in @('fail', 'error') } { Set-NsFail $rawArgs; return }
+            'assert' { Test-NsAssert $rawArgs; return }
+            'break' { $script:BreakRequested = $true; $script:LastOk = $true; return }
+            'continue' { $script:ContinueRequested = $true; $script:LastOk = $true; return }
+            { $_ -in @('if', 'elseif', 'elif', 'else', 'end', 'repeat') } {
+                Set-NsError 'invalid syntax' ('блок «' + $verb + '» пишется отдельной строкой (см. help{language})')
+                return
+            }
             default {
                 if ($script:macros.ContainsKey($verb)) { Invoke-Macro $verb $rawArgs $depth; return }
-                Write-Err ('неизвестная команда «' + $verb + '». Подсказка: help или help{' + $verb + '}')
+                Set-NsError 'unknown command' ('неизвестная команда «' + $verb + '». Подсказка: help или help{' + $verb + '}')
                 Write-SdkLog ('unknown command: ' + $verb)
-                $script:LastOk = $false; return
+                return
             }
         }
     } catch {
-        Write-Err ('ошибка выполнения «' + $seg + '»: ' + $_.Exception.Message)
-        Write-SdkLog ('error ' + $seg + ': ' + $_.Exception.Message)
-        $script:LastOk = $false
+        $msg = $_.Exception.Message
+        if ($msg -match 'переменная \$') { Set-NsError 'resource not found' $msg }
+        else { Set-NsError (Get-NsErrorReason $msg) ('ошибка выполнения «' + $seg + '»: ' + $msg) }
+        Write-SdkLog ('error ' + $seg + ': ' + $msg)
     }
 }
 
 function Invoke-InputLine([string]$line, [int]$depth = 0) {
     if ($null -eq $line) { $script:LastOk = $true; return }
-    $text = $line.Trim()
-    if (-not $text -or $text.StartsWith('#')) { $script:LastOk = $true; return }
+    $script:LastOk = $true
+    $script:LastErrorReason = ''
+    $script:LastErrMessage = ''
+    $clean = ''
+    try { $clean = Remove-NsComments ([string]$line) } catch {
+        Set-NsError 'invalid syntax' $_.Exception.Message
+        if (-not $script:SuppressStatus) { Write-NsStatus }
+        return
+    }
+    $text = $clean.Trim()
+    if (-not $text) { return }
     if ($text -eq '?') { $text = 'help' }
     $segs = @()
     try {
         $segs = @(Split-Commands $text)
     } catch {
-        Write-Err $_.Exception.Message
+        Set-NsError 'invalid syntax' $_.Exception.Message
         Write-SdkLog ('syntax: ' + $text + ' — ' + $_.Exception.Message)
-        $script:LastOk = $false; return
+        if (-not $script:SuppressStatus) { Write-NsStatus }
+        return
     }
     $allOk = $true
     foreach ($s in $segs) {
         if ($script:ShouldExit) { break }
+        if ($script:BreakRequested -or $script:ContinueRequested) { break }
         Invoke-Segment $s $depth
         if (-not $script:LastOk) { $allOk = $false }
     }
     $script:LastOk = $allOk
+    if (-not $script:SuppressStatus) { Write-NsStatus }
 }
 
-function Invoke-InputText([string]$text, [int]$depth = 0) {
-    $allOk = $true
+function Invoke-InputText([string]$text, [int]$depth = 0, [bool]$suppressStatus = $false) {
     if ($null -eq $text) { $script:LastOk = $true; return }
-    foreach ($rawLine in ($text -split "`r?`n")) {
-        if ($script:ShouldExit) { break }
-        $line = $rawLine.Trim()
-        if (-not $line -or $line.StartsWith('#')) { continue }
-        Write-SdkLog ('> ' + $line)
-        Invoke-InputLine $line $depth
-        if (-not $script:LastOk) { $allOk = $false }
+    if (-not ([string]$text).Trim()) { $script:LastOk = $true; return }
+    $script:LastOk = $true
+    $script:LastErrorReason = ''
+    $script:LastErrMessage = ''
+    $clean = ''
+    try { $clean = Remove-NsComments ([string]$text) } catch {
+        Set-NsError 'invalid syntax' $_.Exception.Message
+        if (-not $suppressStatus -and -not $script:SuppressStatus) { Write-NsStatus }
+        return
     }
-    $script:LastOk = $allOk
+    $lines = @($clean -split "`r?`n")
+    $nodes = @()
+    try {
+        $nodes = @(Parse-NsProgram $lines)
+    } catch {
+        Set-NsError 'invalid syntax' $_.Exception.Message
+        Write-SdkLog ('syntax: ' + $_.Exception.Message)
+        if (-not $suppressStatus -and -not $script:SuppressStatus) { Write-NsStatus }
+        return
+    }
+    foreach ($ln in $lines) {
+        $lt = ([string]$ln).Trim()
+        if ($lt) { Write-SdkLog ('> ' + $lt) }
+    }
+    $wasSuppress = $script:SuppressStatus
+    $script:SuppressStatus = $true
+    try {
+        Invoke-NsNodes $nodes $depth
+    } finally {
+        $script:SuppressStatus = $wasSuppress
+    }
+    if (-not $suppressStatus -and -not $wasSuppress) { Write-NsStatus }
+}
+
+function Test-NsInteractiveLine([string]$line) {
+    $clean = ''
+    try { $clean = Remove-NsComments ([string]$line) } catch { return @{ Kind = 'line'; Text = ([string]$line).Trim() } }
+    $t = $clean.Trim()
+    if (-not $t) { return @{ Kind = 'empty' } }
+    if ($t -eq '?') { return @{ Kind = 'line'; Text = 'help' } }
+    $segs = @()
+    try { $segs = @(Split-Commands $t) } catch { return @{ Kind = 'line'; Text = $t } }
+    if ($segs.Count -eq 1) {
+        $p = $null
+        try { $p = Parse-Segment $segs[0] } catch { return @{ Kind = 'line'; Text = $t } }
+        if ($p) {
+            $v = $p.Verb
+            if ($v -in @('if', 'elseif', 'elif', 'repeat') -and $null -ne $p.Args) {
+                $delta = if ($v -eq 'if' -or $v -eq 'repeat') { 1 } else { 0 }
+                return @{ Kind = 'block'; Delta = $delta; Text = $t }
+            }
+            if ($v -eq 'else' -and $null -eq $p.Args) { return @{ Kind = 'block'; Delta = 0; Text = $t } }
+            if ($v -eq 'end' -and $null -eq $p.Args) { return @{ Kind = 'block'; Delta = -1; Text = $t } }
+        }
+    }
+    return @{ Kind = 'line'; Text = $t }
+}
+
+function Write-ContinuePrompt {
+    Write-Host '   ... ' -NoNewline -ForegroundColor DarkGray
 }
 
 # ------------------------------------------------------------------ запуск
@@ -1268,21 +1772,47 @@ function Invoke-InputText([string]$text, [int]$depth = 0) {
 Load-Macros
 
 if ($Exec) {
-    Invoke-InputText $Exec 0
+    Invoke-InputText $Exec 0 $false
     if ($script:LastOk) { exit 0 } else { exit 1 }
 }
 
 if (-not $NoBanner) { Show-Banner }
 
 while (-not $script:ShouldExit) {
-    Write-Prompt
+    if ($script:InteractiveBlock.Count -gt 0) { Write-ContinuePrompt } else { Write-Prompt }
     $line = $null
     try { $line = [Console]::In.ReadLine() } catch { $line = $null }
     if ($null -eq $line) { Write-Host ''; break }
     $t = $line.Trim()
     if (-not $t) { continue }
-    Write-SdkLog ('> ' + $t)
-    Invoke-InputLine $t 0
+    if ($script:InteractiveBlock.Count -gt 0) {
+        $script:InteractiveBlock.Add($line)
+        $info = $null
+        try { $info = Test-NsInteractiveLine $line } catch { Write-Err $_.Exception.Message }
+        if ($info -and $info.Kind -eq 'block') { $script:InteractiveDepth += [int]$info.Delta }
+        if ($script:InteractiveDepth -le 0) {
+            $blockText = ($script:InteractiveBlock -join "`n")
+            $script:InteractiveBlock.Clear()
+            $script:InteractiveDepth = 0
+            Invoke-InputText $blockText 0 $false
+        }
+        continue
+    }
+    $info = $null
+    try { $info = Test-NsInteractiveLine $line } catch {
+        Write-Err $_.Exception.Message
+        Write-SdkLog ('syntax: ' + $t + ' — ' + $_.Exception.Message)
+        continue
+    }
+    if ($info.Kind -eq 'empty') { continue }
+    if ($info.Kind -eq 'block') {
+        if ([int]$info.Delta -le 0) { Invoke-InputLine $info.Text 0; continue }
+        $script:InteractiveBlock.Clear()
+        $script:InteractiveBlock.Add($line)
+        $script:InteractiveDepth = [int]$info.Delta
+        continue
+    }
+    Invoke-InputLine $info.Text 0
 }
 
 if (-not $NoBanner) {

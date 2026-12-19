@@ -205,7 +205,7 @@ echo   ^|  [L]  Списки: обновить и проверить            
 echo   ^|  [K]  Трей-иконка (вкл/выкл)                                      ^|
 echo   ^|  [T]  Telegram (приложение, браузер)                              ^|
 echo   ^|  [A]  Автозапуск при входе (вкл/выкл)                             ^|
-echo   ^|  [N]  SDK-консоль: тонкая настройка                               ^|
+echo   ^|  [N]  SDK-консоль: NekoScript                                     ^|
 echo   ^|  [0]  Выход                                                       ^|
 echo   +-------------------------------------------------------------------+
 echo.
@@ -420,7 +420,7 @@ goto menu
 cls
 call :banner
 echo.
-echo   NekoBход v2.8 — уютный терминальный запуск обхода DPI для Windows.
+echo   NekoBход v2.9 — уютный терминальный запуск обхода DPI для Windows.
 echo.
 echo   Движок:      zapret2 / winws2 (bol-van)
 echo   Драйвер:     WinDivert
@@ -428,18 +428,17 @@ echo   Назначение:  YouTube, Discord, Telegram, Cloudflare, Google,
 echo                Wikipedia, облака и хостинги, GitHub, TikTok,
 echo                нейросети, Steam, Epic Games, Minecraft и моды.
 echo.
-echo   Что нового в v2.8:
-echo     - Тонкая оптимизация пинга [G] ^> [5]: самый быстрый рабочий IP для
-echo       GitHub, GitHub Pages, Reddit, Faceit, Radmin VPN, Minecraft и
-echo       серверов закрепляется в hosts (HTTPS/TCP + DNS-over-HTTPS).
-echo     - NekoBhod SDK [N]: короткие команды writehere{privet}, del{vr},
-echo       say + joy{AR1}, макросы, скрипты .nkb, ping/opt/pin/add/skip/show.
-echo       Отдельный запуск: NekoSDK.bat или nekobhod.bat --sdk.
-echo     - Списки: домены FlowSeal Google/YouTube, Faceit, Radmin VPN,
-echo       Minecraft-серверы; IP-диапазоны GitHub Pages и Faceit; приватные
-echo       диапазоны из FlowSeal исключены из обхода.
-echo     - Замер [P] знает Reddit, GitHub Pages, Faceit, Radmin VPN, Minecraft
-echo       и серверы; в [G] добавлены оптимизация пинга и снятие.
+echo   Что нового в v2.9:
+echo     - NekoScript — свой программируемый псевдоязык SDK: команды
+echo       команда{аргумент} с комментариями "(текст)", последовательности + ; -,
+echo       переменные set{...}, if/else/end, repeat/end, макросы и скрипты .nkb.
+echo       Ответ: command successfully applied или an error occurred in a
+echo       variable (see below) с причиной error: ...
+echo     - NekoSDK.exe — отдельный запускатор SDK с иконкой «ящик с котиком»
+echo       (авто-UAC, --no-elevate, NekoSDK.exe "run{demo.nkb}").
+echo       NekoSDK.bat и nekobhod.bat --sdk открывают тот же SDK.
+echo     - Сохранено из v2.8: оптимизация пинга [G] ^> [5]/[6] (Faceit,
+echo       Radmin VPN, Minecraft, Reddit, GitHub), списки FlowSeal и игры.
 echo.
 echo   Windows:
 echo     - Windows 7 SP1 x64: нужны ESU-обновления или WinDivert 2.2.0-C

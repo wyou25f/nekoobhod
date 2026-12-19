@@ -348,7 +348,7 @@ function Get-DohIps([string]$name) {
             $req.Proxy = $null
             $req.Timeout = 3500
             $req.ReadWriteTimeout = 3500
-            $req.UserAgent = 'NekoBhod/2.8'
+            $req.UserAgent = 'NekoBhod/2.9'
             $resp = $req.GetResponse()
             $sr = New-Object IO.StreamReader($resp.GetResponseStream())
             $raw = $sr.ReadToEnd()
