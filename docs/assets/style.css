@@ -236,6 +236,7 @@ li:last-child {
   font-size: 0.925rem;
   color: var(--ink-soft);
   text-decoration: none;
+  white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -1339,7 +1340,7 @@ td code {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1060px) {
   .nav-toggle {
     display: inline-flex;
   }
@@ -1371,7 +1372,9 @@ td code {
     margin: 6px 0 0;
     text-align: center;
   }
+}
 
+@media (max-width: 860px) {
   .footer-grid {
     grid-template-columns: 1fr 1fr;
   }
