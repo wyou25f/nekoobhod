@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NekoBход — обход DPI для Windows на базе zapret2</title>
+  <meta name="description" content="NekoBход — бесплатный обход DPI для Windows 7 SP1–11 x64 на базе zapret2 и WinDivert: YouTube, Discord, Twitch, Telegram Web, Cloudflare, игры и нейросети. Установщик, портативная версия и SDK с языком NekoScript.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NekoBход — обход DPI для Windows">
+  <meta property="og:description" content="YouTube, Discord, Twitch, Telegram Web, облака и игры. Установщик, портативная версия и NekoBход SDK с языком NekoScript.">
+  <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nekobhod.ico" sizes="any">
+  <link rel="icon" href="assets/nekobhod-icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="NekoBход — на главную">
+        <span class="brand-mark"><img src="assets/nekobhod-icon.png" alt="" width="34" height="34"></span>
+        <span class="brand-text">
+          <span class="brand-name">NekoBход</span>
+          <span class="brand-sub">обход DPI для Windows</span>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html" aria-current="page">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="sdk.html">SDK и NekoScript</a>
+        <a href="docs.html">Документация</a>
+        <a href="versions.html">Версии</a>
+        <a href="requirements.html">Требования</a>
+        <a class="nav-download" href="download.html">Скачать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow"><span class="dot"></span> Версия 2.9 · NekoScript и NekoSDK.exe</div>
+          <h1>Обход DPI для Windows, который <span class="accent">просто работает</span></h1>
+          <p class="lead">
+            NekoBход — бесплатная программа на базе <strong>zapret2 / winws2</strong> и драйвера
+            <strong>WinDivert</strong>. Распаковали, запустили, нажали <code>[1]</code> — YouTube,
+            Discord, Twitch, Telegram Web, облака, нейросети и игры снова открываются.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-primary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/NekoBhod-Setup.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+              Скачать установщик
+            </a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/nekobhod.zip">
+              Портативный ZIP
+            </a>
+          </div>
+          <div class="hero-meta">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg> Windows 7 SP1–11 x64</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg> Все компоненты внутри</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg> Бесплатно, лицензия MIT</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="float-card float-cat">
+            <img src="assets/nekobhod-icon.png" alt="" width="48" height="48">
+          </div>
+          <div class="term-window">
+            <div class="term-bar">
+              <span class="dots"><i></i><i></i><i></i></span>
+              <span class="term-title">NekoBход · меню</span>
+            </div>
+            <div class="term-body"><span class="t-cat">      /\_/\
+     ( o.o )</span>   <span class="t-purple">N E K O B H O D</span>
+<span class="t-cat">      &gt; ^ &lt;</span>    <span class="t-dim">обход DPI для Windows</span>
+<span class="t-pink">     /  =  \</span>
+
+<span class="t-purple">[1]</span> Запустить обход      <span class="t-purple">[S]</span> Скорость и стратегии
+<span class="t-purple">[2]</span> Остановить обход     <span class="t-purple">[G]</span> Игры: профиль и пинг
+<span class="t-purple">[N]</span> SDK-консоль: NekoScript
+<span class="t-purple">[F]</span> Автофикс             <span class="t-purple">[T]</span> Telegram
+
+<span class="t-dim">статус:</span> <span class="t-green">● обход работает</span>  <span class="t-soft">PID  12 480</span>
+
+<span class="t-purple">nekob@sdk&gt;</span> echo{ready} <span class="t-soft">"(NekoScript)"</span>
+  ready
+  <span class="t-green">command successfully applied</span></div>
+          </div>
+          <div class="float-card float-sdk">
+            <img src="assets/nekobhod-sdk-icon.png" alt="" width="42" height="42">
+            <div>
+              <strong>NekoSDK.exe</strong>
+              <span>тонкая настройка и NekoScript</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Почему NekoBход</h2>
+          <p>Никаких ручных конфигов и подбора параметров: программа сама проверяет провайдера,
+            подбирает стратегию и обновляет списки. А для тонкой настройки есть SDK с собственным языком.</p>
+        </div>
+
+        <div class="grid grid-3">
+          <article class="card">
+            <div class="icon-badge mint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z"/></svg>
+            </div>
+            <h3>Работает из коробки</h3>
+            <p>Автоподбор стратегии под вашего провайдера при первом запуске за 1–3 минуты.
+              Дальше старт почти мгновенный, настройки сохраняются.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <h3>12 профилей обхода</h3>
+            <p>YouTube и Discord первыми, затем общий TLS/HTTP/QUIC, Telegram MTProto, голос Discord,
+              игры, облака и нейросети. Игровой UDP не затрагивается.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6c2.5-1.5 5-1.5 8 0s5.5 1.5 8 0M4 12c2.5-1.5 5-1.5 8 0s5.5 1.5 8 0M4 18c2.5-1.5 5-1.5 8 0s5.5 1.5 8 0"/></svg>
+            </div>
+            <h3>Умные списки</h3>
+            <p>Автообновление из Cloudflare, Telegram, Google, CloudFront, Fastly и FlowSeal с проверкой
+              SHA-256. Незнакомый домен, не открывшийся трижды, движок запоминает сам.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge mint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V9m5 9V5m5 13v-7m5 7V7"/></svg>
+            </div>
+            <h3>Скорость и честные цифры</h3>
+            <p>Замер handshake и warm, перебор стратегий по TCP + TLS + TTFB, этапы DNS → TCP → TLS
+              с вердиктом, где именно тормозит. Лишнее не выбирается.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3>Тонкая оптимизация пинга</h3>
+            <p>GitHub, Reddit, Faceit, Radmin VPN, Minecraft и серверы: самый быстрый рабочий IP
+              закрепляется в hosts через DoH и параллельные HTTPS/TCP-замеры.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge rose">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 8 4 4-4 4M13 16h4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg>
+            </div>
+            <h3>SDK и язык NekoScript</h3>
+            <p>Отдельный <code>NekoSDK.exe</code> с иконкой «ящик с котиком»: команды
+              <code>команда{аргумент}</code>, переменные, ветвления, циклы, макросы и скрипты <code>.nkb</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>Что обходится</h2>
+          <p>Замедление и блокировки на уровне DPI: TLS, QUIC, HTTP и MTProto. Списки уже включают
+            популярные сервисы и пополняются автоматически.</p>
+        </div>
+        <div class="chips">
+          <span class="chip chip-soft">YouTube</span>
+          <span class="chip chip-soft">Discord и голос</span>
+          <span class="chip chip-soft">Twitch</span>
+          <span class="chip chip-soft">Telegram Web</span>
+          <span class="chip chip-soft">Cloudflare</span>
+          <span class="chip">Google</span>
+          <span class="chip">GitHub</span>
+          <span class="chip">Wikipedia</span>
+          <span class="chip">AWS / Azure / GCP</span>
+          <span class="chip">TikTok</span>
+          <span class="chip">DeepSeek</span>
+          <span class="chip">Qwen</span>
+          <span class="chip">Hugging Face</span>
+          <span class="chip">Steam</span>
+          <span class="chip">Epic Games</span>
+          <span class="chip">Minecraft</span>
+          <span class="chip chip-mint">Modrinth</span>
+          <span class="chip chip-mint">CurseForge</span>
+          <span class="chip">Geode</span>
+          <span class="chip">Geometry Dash</span>
+          <span class="chip">VirusTotal</span>
+          <span class="chip">Ficbook</span>
+          <span class="chip">X</span>
+          <span class="chip">Instagram</span>
+          <span class="chip">Reddit</span>
+          <span class="chip">Spotify</span>
+          <span class="chip">Faceit</span>
+          <span class="chip">Radmin VPN</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head center">
+          <h2>Три шага до работы</h2>
+          <p>Установщик уже содержит все компоненты: движок, драйвер, списки, SDK и документацию.</p>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">01</div>
+            <h3>Скачайте и установите</h3>
+            <p>Запустите <code>NekoBhod-Setup.exe</code> и следуйте подсказкам — или распакуйте
+              портативный <code>nekobhod.zip</code> целиком в отдельную папку.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <h3>Запустите NekoBход</h3>
+            <p>Разрешите запрос администратора: драйверу WinDivert нужны права. При первом запуске
+              программа сама подберёт стратегию под вашего провайдера.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <h3>Нажмите [1]</h3>
+            <p>Обход включён. Проверьте сайты пунктом <code>[5]</code>, а если что-то не открылось —
+              закройте вкладку и откройте заново: браузер мог держать старое соединение.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container split">
+        <div>
+          <div class="eyebrow"><span class="dot"></span> NekoScript · NekoSDK.exe</div>
+          <h2>SDK, который говорит на своём языке</h2>
+          <p class="lead">
+            NekoScript — простой программируемый псевдоязык для тонкой настройки NekoBход.
+            Знакомые команды <code>команда{аргумент}</code> складываются в последовательности,
+            программы и скрипты <code>.nkb</code>.
+          </p>
+          <ul>
+            <li>Комментарии <code>"(текст в кавычках и скобках)"</code> и старый <code>#</code>.</li>
+            <li>Переменные <code>set{имя=значение}</code> и <code>$имя</code>.</li>
+            <li>Ветвление <code>if / elseif / else / end</code> и циклы <code>repeat{N} / end</code>.</li>
+            <li>Стандартный ответ: <code>command successfully applied</code> или ошибка с причиной.</li>
+          </ul>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="sdk.html">Подробнее о NekoScript</a>
+            <a class="btn btn-ghost" href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Полное руководство →</a>
+          </div>
+        </div>
+        <div>
+          <div class="codeblock">
+            <div class="code-head"><span>NekoScript · пример</span></div>
+            <pre><code>"(переменные и последовательности)"
+set{site=faceit.com}
+echo{Хост: $site} "(комментарий)" - echo{готово}
+
+if{$site == faceit.com}
+echo{Faceit!}
+else
+echo{неизвестный сервис}
+end
+
+repeat{3}
+echo{шаг $i из $n}
+end</code></pre>
+          </div>
+          <div class="code-output"><span class="o-dim">nekob@sdk&gt;</span> echo{faceit.com} "(проверка)" - echo{ok}
+  faceit.com
+  ok
+  <span class="o-green">command successfully applied</span>
+
+<span class="o-dim">nekob@sdk&gt;</span> echo{$missing}
+  <span class="o-red">[x] переменная $missing не задана</span>
+  <span class="o-red">an error occurred in a variable (see below)</span>
+    <span class="o-red">error: resource not found</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Честно о главном</h2>
+          <p>Чтобы не было сюрпризов: NekoBход помогает только там, где провайдер применяет DPI.</p>
+        </div>
+        <div class="grid grid-3">
+          <article class="card">
+            <div class="icon-badge amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/></svg>
+            </div>
+            <h3>Это не VPN</h3>
+            <p>IP-адрес не меняется, трафик не шифруется. Блокировки на уровне аккаунта, сайта
+              или IP-адреса так не обходятся.</p>
+          </article>
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            </div>
+            <h3>Нужны права администратора</h3>
+            <p>WinDivert — драйвер ядра. Без прав администратора перехват трафика не запустится.
+              Установщик ярлыки создаёт, а UAC запрашивает уже сама программа.</p>
+          </article>
+          <article class="card">
+            <div class="icon-badge rose">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M3 12h3m12 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+            </div>
+            <h3>Выключите VPN и прокси</h3>
+            <p>Внутри VPN-туннеля провайдер видит только зашифрованный трафик до сервера VPN,
+              и DPI-обход к сайтам не применяется.</p>
+          </article>
+        </div>
+        <p class="small muted center" style="margin-top:22px"><a href="requirements.html">Все требования и ограничения →</a></p>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <h2>Готовы вернуть YouTube и Discord?</h2>
+            <p>Установщик со всеми компонентами или портативный архив — выбирайте, что удобнее.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-primary btn-lg" href="download.html">Скачать NekoBход 2.9</a>
+            <a class="btn btn-secondary btn-lg" href="docs.html">Открыть документацию</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="assets/nekobhod-sdk-icon.png" alt="" width="30" height="30">NekoBход</div>
+          <p>Портативный обход DPI для Windows на базе zapret2 / winws2 и WinDivert.
+            Установщик, портативная версия, SDK с языком NekoScript и подробная документация.</p>
+          <p class="small">Это не VPN. Используйте на свой риск и соблюдайте законодательство своей страны.</p>
+        </div>
+        <div>
+          <h3>Разделы</h3>
+          <ul>
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="features.html">Возможности</a></li>
+            <li><a href="sdk.html">SDK и NekoScript</a></li>
+            <li><a href="docs.html">Документация</a></li>
+            <li><a href="download.html">Скачать</a></li>
+            <li><a href="versions.html">История версий</a></li>
+            <li><a href="requirements.html">Требования</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Проект</h3>
+          <ul>
+            <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NekoBход · автор wyou25f</span>
+        <span>Windows 7 SP1–11 x64 · .NET Framework 4.x · PowerShell 5.1</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

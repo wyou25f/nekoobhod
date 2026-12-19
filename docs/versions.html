@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>История версий — NekoBход</title>
+  <meta name="description" content="История версий NekoBход: что нового в v2.9 (NekoScript и NekoSDK.exe), v2.8 (оптимизация пинга и SDK), v2.7, v2.6 и v2.5.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="История версий — NekoBход">
+  <meta property="og:description" content="Что менялось в NekoBход от v2.5 до v2.9.">
+  <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nekobhod.ico" sizes="any">
+  <link rel="icon" href="assets/nekobhod-icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="NekoBход — на главную">
+        <span class="brand-mark"><img src="assets/nekobhod-icon.png" alt="" width="34" height="34"></span>
+        <span class="brand-text">
+          <span class="brand-name">NekoBход</span>
+          <span class="brand-sub">обход DPI для Windows</span>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="sdk.html">SDK и NekoScript</a>
+        <a href="docs.html">Документация</a>
+        <a href="versions.html" aria-current="page">Версии</a>
+        <a href="requirements.html">Требования</a>
+        <a class="nav-download" href="download.html">Скачать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Версии</div>
+        <h1>История версий</h1>
+        <p class="lead">NekoBход развивается быстро: от первых профилей до собственного языка NekoScript
+          и отдельного запускатора SDK. Актуальная версия — <strong>v2.9</strong>.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="version-card current" style="margin-bottom:34px">
+          <div class="version-head">
+            <h2>v2.9</h2>
+            <span class="badge mint">Актуальная</span>
+            <span class="version-date">19 декабря 2026</span>
+          </div>
+          <p class="lead" style="font-size:1rem;margin-bottom:16px">Язык NekoScript, стандартные ответы и
+            NekoSDK.exe с иконкой «ящик с котиком».</p>
+          <ul>
+            <li><strong>NekoScript — программируемый псевдоязык SDK.</strong> Команды <code>команда{аргумент}</code>
+              и последовательности через <code>+</code>, <code>;</code> и <code> - </code>; комментарии
+              <code>"(текст в кавычках и скобках)"</code> (и старый <code>#</code>); переменные
+              <code>set{имя=значение}</code> / <code>$имя</code>, <code>unset</code>, <code>vars</code>;
+              ветвление <code>if / elseif / else / end</code>; циклы <code>repeat{N} / end</code> с
+              <code>break</code> / <code>continue</code>; <code>fail</code>, <code>assert</code>,
+              <code>language</code>; макросы и скрипты <code>.nkb</code>.</li>
+            <li><strong>Стандартный результат.</strong> Успех — <code>command successfully applied</code>;
+              ошибка — <code>an error occurred in a variable (see below)</code> и строкой ниже
+              <code>error: resource not found</code> (или <code>unknown command</code>, <code>invalid syntax</code>,
+              <code>invalid argument</code>, <code>permission denied</code>, <code>assertion failed</code> и др.).</li>
+            <li><strong>NekoSDK.exe</strong> — отдельный запускатор SDK (.NET Framework 4.x, авто-UAC) с иконкой
+              «фиолетовый ящик с инструментами, из которого вылазит белый котик». Режимы:
+              <code>NekoSDK.exe</code>, <code>NekoSDK.exe "run{demo.nkb}"</code>,
+              <code>NekoSDK.exe --no-elevate "..."</code>, <code>--help</code>.</li>
+            <li><strong>Установщик и сайт.</strong> Добавлены <code>NekoBhod-Setup.exe</code> со всеми компонентами
+              и многостраничный сайт проекта на GitHub Pages с документацией, версиями и загрузкой.</li>
+            <li>Сохранено из v2.8: оптимизация пинга, списки FlowSeal/Faceit/Radmin/Minecraft, SDK-команды
+              <code>opt</code>/<code>bench</code>/<code>pin</code>/<code>unpin</code>.</li>
+          </ul>
+          <div class="version-links">
+            <a href="download.html">Скачать v2.9</a>
+            <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v2.9">Релиз на GitHub</a>
+            <a href="https://github.com/wyou25f/nekoobhod/releases/download/v2.9/nekobhod.zip">Портативный ZIP</a>
+          </div>
+        </div>
+
+        <ol class="timeline">
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="version-card">
+              <div class="version-head">
+                <h2>v2.8</h2>
+                <span class="version-date">18 декабря 2026</span>
+              </div>
+              <ul>
+                <li><strong>Тонкая оптимизация пинга.</strong> <code>tools\fastping.ps1</code> и пункт
+                  <code>[G]</code> → <code>[5]</code> получают кандидатов через DNS-over-HTTPS, параллельно
+                  проверяют <code>curl --resolve</code> (HTTPS/HTTP) или чистым TCP-замером для <code>host:port</code>
+                  и закрепляют самый быстрый рабочий IP в hosts. Наборы: GitHub и GitHub Pages, Reddit, Faceit,
+                  Radmin VPN, Minecraft и серверы, <code>games</code>, Discord, <code>all</code>.</li>
+                <li><strong>NekoBhod SDK <code>[N]</code>.</strong> Консоль тонкой настройки: команды
+                  <code>команда{аргумент}</code>, последовательности, макросы, скрипты <code>.nkb</code>.
+                  Команды <code>opt</code>/<code>bench</code>/<code>pin</code>/<code>unpin</code>,
+                  <code>ping</code>, <code>test</code>, <code>add</code>/<code>del</code>, <code>skip</code>,
+                  <code>show</code>, <code>autofix</code>, <code>lists</code>.</li>
+                <li><strong>Списки и FlowSeal.</strong> Faceit, Radmin VPN, Minecraft и серверы в
+                  <code>hostlist-games.txt</code>; диапазоны GitHub Pages и Faceit в <code>ipset-cloud.txt</code>;
+                  приватные диапазоны FlowSeal исключены; добавлен источник <code>flowseal-google</code>.</li>
+                <li><strong>Замеры и игры.</strong> <code>[P]</code> и <code>[G]</code> → <code>[3]</code>
+                  пополнились Reddit, GitHub Pages, Faceit, Radmin VPN, Minecraft и серверами; в <code>[G]</code>
+                  добавлены <code>[5]</code> оптимизация пинга и <code>[6]</code> снятие закрепления.</li>
+              </ul>
+              <div class="version-links">
+                <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v2.8">Релиз v2.8 на GitHub</a>
+              </div>
+            </div>
+          </li>
+
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="version-card">
+              <div class="version-head">
+                <h2>v2.7</h2>
+                <span class="version-date">18 декабря 2026</span>
+              </div>
+              <ul>
+                <li><strong>Превью YouTube.</strong> Автофикс <code>[F]</code> проверяет адреса
+                  <code>i*.ytimg.com</code>, <code>s.ytimg.com</code>, <code>img.youtube.com</code>,
+                  <code>yt3/yt4.ggpht.com</code>, закрепляет рабочий IP в hosts и сбрасывает DNS. Отдельный
+                  пункт <code>[F]</code> → <code>[5]</code>; трей делает это сам после старта и раз в 6 часов.</li>
+                <li><strong>Пурпурное «уютное» меню.</strong> Баннер с котом, статус-пилюля, рамка меню и
+                  спиннер запуска рисуются <code>tools\nkb.exe</code> в ANSI-цветах. Без VT включается
+                  простой текстовый вид.</li>
+                <li><strong>Командный режим без анимаций:</strong> <code>--start</code>, <code>--stop</code>,
+                  <code>--restart</code>, <code>--status</code> выводят чистый ASCII-текст.</li>
+                <li><strong><code>nkb.exe</code>:</strong> новые команды <code>vt</code>, <code>sleep</code>,
+                  <code>probe</code>, <code>ui</code> и спиннер для <code>wait</code>/<code>waitgone</code>/<code>ping</code>.</li>
+              </ul>
+              <div class="version-links">
+                <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v2.7">Релиз v2.7 на GitHub</a>
+              </div>
+            </div>
+          </li>
+
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="version-card">
+              <div class="version-head">
+                <h2>v2.6</h2>
+                <span class="version-date">17 декабря 2026</span>
+              </div>
+              <ul>
+                <li><strong>12 объединённых профилей вместо 26.</strong> Тот же охват, но меньше классификаций
+                  на каждый пакет и меньше ОЗУ.</li>
+                <li><strong>Быстрый запуск, меню и статус.</strong> Helper <code>tools\nkb.exe</code>
+                  (.NET Framework 4.x) проверяет VPN, статус и PID, ждёт движок, пингует и обновляет списки
+                  за десятки миллисекунд. Без helper'а <code>nekobhod.bat</code> возвращается к PowerShell.</li>
+                <li><strong>Трей стал легче.</strong> Опрос раз в 5 секунд, обновление без повторного сканирования
+                  процессов, освобождение хэндлов.</li>
+                <li><strong>Меньше задержек в меню:</strong> убраны лишние <code>timeout /t 1</code> и
+                  дублирующий <code>tasklist</code>.</li>
+              </ul>
+              <div class="version-links">
+                <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v2.6">Релиз v2.6 на GitHub</a>
+              </div>
+            </div>
+          </li>
+
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="version-card">
+              <div class="version-head">
+                <h2>v2.5</h2>
+                <span class="version-date">16 декабря 2026</span>
+              </div>
+              <ul>
+                <li><strong>Автообновление списков</strong> из Cloudflare, Telegram, Google, CloudFront, Fastly
+                  и FlowSeal с проверкой SHA-256 и валидацией строк.</li>
+                <li><strong><code>--hostlist-auto</code>:</strong> домен, который трижды не открылся, начинает
+                  обходиться автоматически без перезапуска.</li>
+                <li><strong><code>[X]</code></strong> чинит через hosts не только x.com, но и Modrinth и CurseForge.</li>
+                <li>В общие списки добавлены VirusTotal и Ficbook.</li>
+                <li>Новые пункты меню: <code>[L]</code> — списки, <code>[S]</code> — замер и перебор стратегий.</li>
+              </ul>
+              <div class="version-links">
+                <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v2.5">Релиз v2.5 на GitHub</a>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="callout mint" style="margin-top:30px">
+          <div>
+            <strong>Все релизы и архивы</strong>
+            <p>Скачать любую версию, посмотреть полные списки изменений и исходники можно на
+              <a href="https://github.com/wyou25f/nekoobhod/releases">github.com/wyou25f/nekoobhod/releases</a>.
+              Свежая версия всегда доступна по ссылкам <code>/releases/latest/download/...</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="assets/nekobhod-sdk-icon.png" alt="" width="30" height="30">NekoBход</div>
+          <p>Портативный обход DPI для Windows на базе zapret2 / winws2 и WinDivert.
+            Установщик, портативная версия, SDK с языком NekoScript и подробная документация.</p>
+          <p class="small">Это не VPN. Используйте на свой риск и соблюдайте законодательство своей страны.</p>
+        </div>
+        <div>
+          <h3>Разделы</h3>
+          <ul>
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="features.html">Возможности</a></li>
+            <li><a href="sdk.html">SDK и NekoScript</a></li>
+            <li><a href="docs.html">Документация</a></li>
+            <li><a href="download.html">Скачать</a></li>
+            <li><a href="versions.html">История версий</a></li>
+            <li><a href="requirements.html">Требования</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Проект</h3>
+          <ul>
+            <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NekoBход · автор wyou25f</span>
+        <span>Windows 7 SP1–11 x64 · .NET Framework 4.x · PowerShell 5.1</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

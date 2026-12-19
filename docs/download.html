@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Скачать NekoBход 2.9 — установщик и портативная версия</title>
+  <meta name="description" content="Скачать NekoBход 2.9 для Windows 7 SP1–11 x64: установщик NekoBhod-Setup.exe со всеми компонентами или портативный архив nekobhod.zip. Требования и инструкция по установке.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Скачать NekoBход 2.9">
+  <meta property="og:description" content="Установщик со всеми компонентами или портативный ZIP. Windows 7 SP1–11 x64.">
+  <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nekobhod.ico" sizes="any">
+  <link rel="icon" href="assets/nekobhod-icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="NekoBход — на главную">
+        <span class="brand-mark"><img src="assets/nekobhod-icon.png" alt="" width="34" height="34"></span>
+        <span class="brand-text">
+          <span class="brand-name">NekoBход</span>
+          <span class="brand-sub">обход DPI для Windows</span>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="sdk.html">SDK и NekoScript</a>
+        <a href="docs.html">Документация</a>
+        <a href="versions.html">Версии</a>
+        <a href="requirements.html">Требования</a>
+        <a class="nav-download" href="download.html" aria-current="page">Скачать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Скачать</div>
+        <h1>Скачать NekoBход 2.9</h1>
+        <p class="lead">Актуальная версия для Windows 7 SP1–11 x64. Установщик уже содержит все компоненты:
+          движок zapret2, драйвер WinDivert, списки, NekoBход SDK с языком NekoScript и документацию.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="download-grid">
+          <article class="download-card primary">
+            <span class="tag">Рекомендуется</span>
+            <h2>Установщик</h2>
+            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,1 МБ (2 202 624 байт) · Windows 7 SP1–11 x64</p>
+            <p>Красивый мастер установки со всеми компонентами и программой внутри. Создаёт ярлыки
+              «NekoBход» и «NekoBход SDK», добавляет запись удаления и при желании сразу запускает программу.</p>
+            <ul>
+              <li>Установка в папку пользователя — права администратора при установке не нужны.</li>
+              <li>Можно выбрать другую папку и отключить ярлыки.</li>
+              <li>На Windows 7 автоматически предлагает WinDivert 2.2.0-C.</li>
+              <li>Удаление — через «Программы и компоненты» или «Установка и удаление программ».</li>
+              <li>Тихий режим для скриптов: <code>NekoBhod-Setup.exe /S</code>.</li>
+            </ul>
+            <a class="btn btn-primary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/NekoBhod-Setup.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+              Скачать установщик
+            </a>
+            <div class="hash-box">
+              SHA-256 установщика:<br><code>8867E8ED395085F4BF11F525C40D7A09A3F81ACD50E4BEAC5A70F6F333182FC7</code>
+            </div>
+          </article>
+
+          <article class="download-card">
+            <h2>Портативная версия</h2>
+            <p class="file-meta"><code>nekobhod.zip</code> · ~2,2 МБ · без установки</p>
+            <p>Полный архив со всеми компонентами, SDK и документацией. Распакуйте <strong>целиком</strong>
+              в обычную папку, например <code>C:\NekoBход</code>, и запустите <code>NekoBход.exe</code>.
+              Не запускайте прямо из ZIP.</p>
+            <ul>
+              <li>Ничего не пишет в реестр и не создаёт ярлыков.</li>
+              <li>Удобно носить с собой или держать несколько копий с разными настройками.</li>
+              <li>Обновление — распаковать новую версию в новую папку и перенести <code>config</code> и <code>lists</code>.</li>
+              <li>Для Windows 7 и ARM64 внутри есть отдельные установщики драйвера.</li>
+            </ul>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/nekobhod.zip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+              Скачать nekobhod.zip
+            </a>
+            <p class="small muted" style="margin-top:16px">Все релизы и исходники — на
+              <a href="https://github.com/wyou25f/nekoobhod/releases">GitHub Releases</a>.</p>
+          </article>
+        </div>
+
+        <div class="callout amber" style="margin-top:24px">
+          <div>
+            <strong>SmartScreen и антивирус</strong>
+            <p>Программа не подписана сертификатом, поэтому SmartScreen может показать предупреждение:
+              «Подробнее» → «Выполнить в любом случае». Антивирусы иногда реагируют на драйвер WinDivert
+              как на Riskware/PUA — это ожидаемое поведение инструмента перехвата пакетов.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>После установки</h2>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">01</div>
+            <h3>Запустите NekoBход</h3>
+            <p>Ярлык на рабочем столе или в меню «Пуск» → <code>NekoBход</code>. Разрешите запрос
+              администратора: драйверу WinDivert нужны права.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <h3>Включите обход</h3>
+            <p>Нажмите <code>[1] Запустить обход</code>. При первом запуске идёт автоподбор стратегии
+              (1–3 минуты) и замер скорости — дальше всё запускается быстро.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <h3>Проверьте сайты</h3>
+            <p>Пункт <code>[5]</code> проверяет реальные HTTPS-запросы. Если вкладка не открылась — закройте
+              её и откройте заново. SDK запускается ярлыком <code>NekoBход SDK</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="two-col">
+          <div>
+            <h2>Требования кратко</h2>
+            <ul>
+              <li><strong>ОС:</strong> Windows 7 SP1 – 11 x64 (32-битные не поддерживаются).</li>
+              <li><strong>Права:</strong> администратор для запуска обхода.</li>
+              <li><strong>Сеть:</strong> выключенные VPN, TUN и системный прокси.</li>
+              <li><strong>Компоненты:</strong> .NET Framework 4.x и PowerShell 5.1 (входят в Windows 7 SP1–11).</li>
+              <li><strong>Место:</strong> около 6 МБ на диске.</li>
+              <li><strong>ARM64:</strong> Windows 11 ARM64 — только через x64-эмуляцию и <code>arm64\install-arm64.bat</code>.</li>
+            </ul>
+            <a class="btn btn-secondary btn-sm" href="requirements.html">Подробные требования →</a>
+          </div>
+          <div>
+            <h2>Обновление и удаление</h2>
+            <ul>
+              <li><strong>Установщик:</strong> просто запустите новый <code>NekoBhod-Setup.exe</code> —
+                он установит файлы поверх. Настройки, макросы SDK, списки и журналы в папке установки сохраняются,
+                если не удалять папку вручную.</li>
+              <li><strong>Портативно:</strong> распакуйте новую версию и перенесите свою папку <code>config</code>
+                (там стратегия, макросы и состояние) и при необходимости свои правки в <code>lists</code>.</li>
+              <li><strong>Удаление:</strong> «Программы и компоненты» → <code>NekoBход</code> → «Удалить»,
+                либо запустите <code>uninstall.exe /uninstall</code> из папки установки.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout mint" style="margin-top:30px">
+          <div>
+            <strong>Windows 7 и ARM64</strong>
+            <p>На Windows 7 SP1 x64 установщик сам предложит заменить WinDivert на версию 2.2.0-C из папки
+              <code>win7\</code> (или запустите <code>win7\install-win7.bat</code> от администратора). На Windows 11
+              ARM64 нужен <code>arm64\install-arm64.bat</code>: он включает режим тестовой подписи и копирует
+              ARM64-драйвер. Подробности — в <a href="requirements.html">требованиях</a>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>Что внутри установщика</h2>
+          <p>Ничего не нужно доустанавливать вручную — все компоненты уже в одном файле.</p>
+        </div>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Движок и драйвер</h3>
+            <p><code>winws2.exe</code> (zapret2), <code>cygwin1.dll</code>, <code>WinDivert.dll</code>,
+              <code>WinDivert64.sys</code>, Lua-библиотеки, fake-пейлоады и фильтры, а также <code>win7\</code>
+              и <code>arm64\</code> для особых систем.</p>
+          </div>
+          <div class="card">
+            <h3>Настройки и списки</h3>
+            <p><code>config\nekobhod.conf</code> и шаблон стратегий, <code>lists\</code> с доменами и
+              подсетями, исключениями, автосписком и примером скрипта <code>demo.nkb</code>.</p>
+          </div>
+          <div class="card">
+            <h3>SDK и документация</h3>
+            <p><code>NekoSDK.exe</code> с иконкой «ящик с котиком», <code>tools\sdk.ps1</code>, утилиты
+              <code>nkb.exe</code>, <code>tray.exe</code>, скрипты обслуживания, <code>docs\manual.md</code>
+              и <code>docs\sdk.md</code>, лицензии.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="assets/nekobhod-sdk-icon.png" alt="" width="30" height="30">NekoBход</div>
+          <p>Портативный обход DPI для Windows на базе zapret2 / winws2 и WinDivert.
+            Установщик, портативная версия, SDK с языком NekoScript и подробная документация.</p>
+          <p class="small">Это не VPN. Используйте на свой риск и соблюдайте законодательство своей страны.</p>
+        </div>
+        <div>
+          <h3>Разделы</h3>
+          <ul>
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="features.html">Возможности</a></li>
+            <li><a href="sdk.html">SDK и NekoScript</a></li>
+            <li><a href="docs.html">Документация</a></li>
+            <li><a href="download.html">Скачать</a></li>
+            <li><a href="versions.html">История версий</a></li>
+            <li><a href="requirements.html">Требования</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Проект</h3>
+          <ul>
+            <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NekoBход · автор wyou25f</span>
+        <span>Windows 7 SP1–11 x64 · .NET Framework 4.x · PowerShell 5.1</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

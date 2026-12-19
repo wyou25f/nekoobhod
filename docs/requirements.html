@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Требования и совместимость — NekoBход</title>
+  <meta name="description" content="Системные требования NekoBход: Windows 7 SP1–11 x64, права администратора, .NET Framework 4.x, PowerShell 5.1, отключённый VPN, поддержка Windows 7 и ARM64, ограничения.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Требования — NekoBход">
+  <meta property="og:description" content="Что нужно для работы NekoBход и на каких версиях Windows он запускается.">
+  <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nekobhod.ico" sizes="any">
+  <link rel="icon" href="assets/nekobhod-icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="NekoBход — на главную">
+        <span class="brand-mark"><img src="assets/nekobhod-icon.png" alt="" width="34" height="34"></span>
+        <span class="brand-text">
+          <span class="brand-name">NekoBход</span>
+          <span class="brand-sub">обход DPI для Windows</span>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="sdk.html">SDK и NekoScript</a>
+        <a href="docs.html">Документация</a>
+        <a href="versions.html">Версии</a>
+        <a href="requirements.html" aria-current="page">Требования</a>
+        <a class="nav-download" href="download.html">Скачать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Требования</div>
+        <h1>Требования и совместимость</h1>
+        <p class="lead">NekoBход рассчитан на Windows 7 SP1–11 x64 и не требует сторонних модулей.
+          Вот что нужно для работы и что важно учитывать заранее.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="grid grid-2">
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></svg>
+            </div>
+            <h3>Система</h3>
+            <ul>
+              <li><strong>ОС:</strong> Windows 7 SP1, 8, 8.1, 10, 11 — только <strong>x64</strong>.</li>
+              <li><strong>32-битные Windows (x86)</strong> не поддерживаются: в пакете только x64-движок и драйвер.</li>
+              <li><strong>Windows 11 ARM64</strong> — через x64-эмуляцию и отдельный ARM64-драйвер.</li>
+              <li><strong>Windows Server 2012+ x64</strong> — теоретически работает, нужен компонент «Беспроводная сеть» (Wireless Networking).</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge mint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3>Права и окружение</h3>
+            <ul>
+              <li><strong>Права администратора</strong> обязательны для запуска обхода: WinDivert загружает драйвер ядра.</li>
+              <li><strong>VPN, TUN и системный прокси должны быть выключены</strong> — иначе трафик идёт мимо WinDivert.</li>
+              <li><strong>.NET Framework 4.x</strong> — для лаунчера, <code>NekoSDK.exe</code>, helper'а и трея.</li>
+              <li><strong>PowerShell 5.1</strong> — для меню, скриптов и SDK.</li>
+              <li><strong>Место на диске:</strong> около 6 МБ; установщик и портативный архив — около 2 МБ.</li>
+              <li>Сторонние модули, Node.js и Python не требуются. <code>curl.exe</code> из Windows 10/11 используется для проверок; TgWsProxy и Wrangler скачиваются только по желанию для Telegram.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>Версии Windows</h2>
+          <p>Таблица соответствует <code>WINDOWS-VERSIONS.txt</code> из пакета.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Версия Windows</th><th>Статус</th><th>Что нужно</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Windows 10 / 11 x64</strong></td><td><span class="badge mint">Основной вариант</span></td><td>Работает сразу, ничего заменять не нужно.</td></tr>
+              <tr><td><strong>Windows 8 / 8.1 x64</strong></td><td><span class="badge mint">Работает</span></td><td>Может потребоваться отключить Secure Boot, если драйвер WinDivert не загружается.</td></tr>
+              <tr><td><strong>Windows 7 SP1 x64</strong></td><td><span class="badge amber">С заменой драйвера</span></td><td>WinDivert 2.2.0-C: установщик предложит заменить файлы, либо <code>win7\install-win7.bat</code> от администратора. Альтернатива — обновления ESU. Windows 7 без SP1 и 32-битная не поддерживаются.</td></tr>
+              <tr><td><strong>Windows 11 ARM64</strong></td><td><span class="badge amber">Через эмуляцию</span></td><td><code>winws2.exe</code> запускается как x64-приложение. Нужен неподписанный ARM64-драйвер и режим testsigning: <code>arm64\install-arm64.bat</code> от администратора и перезагрузка. Надпись «Тестовый режим» после перезагрузки ожидаема.</td></tr>
+              <tr><td><strong>Windows Server 2012+ x64</strong></td><td><span class="badge">Теоретически</span></td><td>Нужен компонент «Беспроводная сеть» (Wireless Networking).</td></tr>
+              <tr><td><strong>Windows x86 (32-бит)</strong></td><td><span class="badge" style="background:var(--rose-soft);color:var(--rose)">Не поддерживается</span></td><td>В пакете только x64-драйвер и x64-движок.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <div>
+            <strong>Права администратора обязательны на любой версии</strong>
+            <p>WinDivert загружает драйвер ядра. Установщик создаёт ярлыки и файлы в папке пользователя без прав
+              администратора, а UAC запрашивает уже сама программа при запуске.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Что важно понимать</h2>
+          <p>NekoBход — не VPN и не универсальная замена прокси. Он помогает только там, где провайдер
+            применяет DPI-анализ трафика.</p>
+        </div>
+        <div class="grid grid-2">
+          <div class="card card-soft">
+            <h3>Не меняет IP и не шифрует трафик</h3>
+            <p>Обход работает на уровне разбиения/искажения пакетов (zapret2), поэтому не помогает при блокировках
+              по IP-адресу, аккаунту или стране. Для Telegram, который режут по IP-диапазонам, есть отдельный пункт
+              <code>[T]</code>.</p>
+          </div>
+          <div class="card card-soft">
+            <h3>Не работает внутри VPN-туннеля</h3>
+            <p>Провайдер видит только зашифрованный трафик до сервера VPN. Проверять NekoBход нужно при выключенных
+              VPN, TUN и системном прокси. Просто запущенный клиент VPN без активного туннеля ошибкой не считается.</p>
+          </div>
+          <div class="card card-soft">
+            <h3>Игровой UDP не затрагивается</h3>
+            <p>UDP перехватывается только на портах 443 (QUIC) и голоса Discord. Матчи CS, Fortnite, Minecraft и
+              Epic идут мимо WinDivert — без добавленной задержки. Обход помогает лаунчерам, магазинам и загрузкам.</p>
+          </div>
+          <div class="card card-soft">
+            <h3>Антивирусы и совместимость</h3>
+            <p>WinDivert часто определяется антивирусами как Riskware/PUA — это ожидаемо для драйвера перехвата
+              пакетов. Некоторые VPN, файрволы и другие программы с WinDivert могут конфликтовать; не запускайте
+              их одновременно.</p>
+          </div>
+          <div class="card card-soft">
+            <h3>Лицензии сторонних компонентов</h3>
+            <p>zapret2 — MIT, WinDivert — LGPL-3.0, Cygwin — GPL-2.0 с исключениями, TgWsProxy и Wrangler — MIT.
+              Тексты лежат в <code>LICENSE-*.txt</code>, состав и ссылки — в <code>THIRD-PARTY.md</code>.</p>
+          </div>
+          <div class="card card-soft">
+            <h3>Ответственность</h3>
+            <p>Использование может нарушать условия провайдера или сайтов. Ответственность за использование
+              лежит на вас; соблюдайте законодательство своей страны. NekoBход не аффилирован с bol-van/zapret,
+              WinDivert, Discord, Telegram, Cloudflare, Google, Modrinth или CurseForge.</p>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:26px">
+          <a class="btn btn-primary" href="download.html">Скачать NekoBход</a>
+          <a class="btn btn-secondary" href="docs.html">Если что-то не работает</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="assets/nekobhod-sdk-icon.png" alt="" width="30" height="30">NekoBход</div>
+          <p>Портативный обход DPI для Windows на базе zapret2 / winws2 и WinDivert.
+            Установщик, портативная версия, SDK с языком NekoScript и подробная документация.</p>
+          <p class="small">Это не VPN. Используйте на свой риск и соблюдайте законодательство своей страны.</p>
+        </div>
+        <div>
+          <h3>Разделы</h3>
+          <ul>
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="features.html">Возможности</a></li>
+            <li><a href="sdk.html">SDK и NekoScript</a></li>
+            <li><a href="docs.html">Документация</a></li>
+            <li><a href="download.html">Скачать</a></li>
+            <li><a href="versions.html">История версий</a></li>
+            <li><a href="requirements.html">Требования</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Проект</h3>
+          <ul>
+            <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NekoBход · автор wyou25f</span>
+        <span>Windows 7 SP1–11 x64 · .NET Framework 4.x · PowerShell 5.1</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

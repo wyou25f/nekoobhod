@@ -21,12 +21,24 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
 > блокировки на уровне аккаунта или страны. Он помогает только там, где
 > провайдер применяет DPI.
 
+> **Сайт проекта:** <https://wyou25f.github.io/nekoobhod/> — скачивание, возможности,
+> SDK и NekoScript, требования, история версий и документация.
+
 ## Быстрый старт
 
-1. Скачайте `nekobhod.zip` из [Releases](../../releases/latest).
-2. Распакуйте в любую папку — установка не нужна.
-3. Запустите **NekoBход.exe** и разрешите запрос администратора.
-4. Нажмите `[1]`, чтобы включить обход, и `[5]`, чтобы проверить сайты.
+**Установщик** (рекомендуется): скачайте `NekoBhod-Setup.exe` из
+[Releases](https://github.com/wyou25f/nekoobhod/releases/latest) и запустите —
+он уже содержит все компоненты и ставит программу в
+`%LOCALAPPDATA%\Programs\NekoBход`, создаёт ярлыки «NekoBход» и «NekoBход SDK»,
+запись удаления и на Windows 7 сам ставит WinDivert 2.2.0-C.
+
+**Портативный вариант:** скачайте `nekobhod.zip` из
+[Releases](https://github.com/wyou25f/nekoobhod/releases/latest), распакуйте
+целиком в любую папку (не в `Program Files` и не запускайте из ZIP) — установка
+не нужна.
+
+1. Запустите **NekoBход.exe** и разрешите запрос администратора.
+2. Нажмите `[1]`, чтобы включить обход, и `[5]`, чтобы проверить сайты.
 
 При первом запуске движок за 1–3 минуты подбирает стратегию под вашего
 провайдера и запоминает её. Следующие запуски — почти мгновенные.
@@ -52,6 +64,13 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
   `NekoSDK.exe "echo{faceit.com} + echo{ok}"` и `--no-elevate`.
   `NekoSDK.bat` остаётся удобной обёрткой, `nekobhod.bat --sdk` и пункт `[N]`
   меню открывают тот же SDK. Руководство по языку — [docs/sdk.md](docs/sdk.md).
+- **Установщик и сайт.** В корне лежит `NekoBhod-Setup.exe` — WinForms-установщик
+  со всеми компонентами и программой внутри (собирается
+  `installer\build-setup.ps1` из `installer\Setup.cs`). Поддерживает `/S`,
+  `/D=папка`, `/uninstall`, `/no-shortcuts`, `/no-win7`, `/no-launch`.
+  Многостраничный сайт проекта — в `docs\` (GitHub Pages, ветка `main`,
+  папка `/docs`): главная, возможности, SDK и NekoScript, документация,
+  скачивание, требования, версии и страница 404.
 - **Сохранено из v2.8:** тонкая оптимизация пинга (`[G]` → `[5]`/`[6]`,
   наборы Faceit, Radmin VPN, Minecraft, Reddit, GitHub, Discord, `games`),
   обновлённые списки и справочник `docs/sdk.md`; из v2.7 — превью YouTube,
@@ -104,6 +123,18 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
   опрашивает систему раз в 5 секунд. Меню, автофикс, замер скорости и
   автозапуск — на PowerShell, без сторонних зависимостей; если `nkb.exe`
   отсутствует, `nekobhod.bat` сам возвращается к старым PowerShell-путям.
+- `NekoBhod-Setup.exe` — графический установщик со всеми компонентами
+  (движок, драйвер, списки, SDK, документация). Исходники — `installer\`;
+  установка идёт в папку пользователя, права администратора при установке не
+  нужны. Рядом в папке установки появляется `uninstall.exe`.
+
+## Сайт
+
+Исходники многостраничного сайта — в `docs\`: `index.html`, `features.html`,
+`sdk.html`, `docs.html`, `download.html`, `requirements.html`, `versions.html`,
+`404.html`, общие `assets\style.css` и `assets\site.js`. Сайт публикуется через
+GitHub Pages из ветки `main`, папка `/docs`, и работает без внешних CDN.
+Установщик сайт не включает — он собирается только из файлов программы.
 
 ## Требования
 
@@ -118,6 +149,7 @@ Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
 Полное руководство: **[docs/manual.md](docs/manual.md)** — все пункты меню,
 устройство профилей, автофикс, Telegram, обновление списков, диагностика и
 ответы на «не работает». SDK и язык NekoScript: **[docs/sdk.md](docs/sdk.md)**.
+Онлайн-версия и краткие страницы: <https://wyou25f.github.io/nekoobhod/>.
 
 ## Лицензия и авторство
 

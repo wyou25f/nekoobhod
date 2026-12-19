@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Возможности — NekoBход</title>
+  <meta name="description" content="Все возможности NekoBход: 12 профилей обхода, автообновление списков, автоподбор стратегии, оптимизация пинга, автофикс, игры, Telegram, SDK с NekoScript, трей и автозапуск.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Возможности — NekoBход">
+  <meta property="og:description" content="12 профилей обхода, умные списки, тонкая оптимизация пинга, автофикс, NekoScript SDK и многое другое.">
+  <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nekobhod.ico" sizes="any">
+  <link rel="icon" href="assets/nekobhod-icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="NekoBход — на главную">
+        <span class="brand-mark"><img src="assets/nekobhod-icon.png" alt="" width="34" height="34"></span>
+        <span class="brand-text">
+          <span class="brand-name">NekoBход</span>
+          <span class="brand-sub">обход DPI для Windows</span>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html" aria-current="page">Возможности</a>
+        <a href="sdk.html">SDK и NekoScript</a>
+        <a href="docs.html">Документация</a>
+        <a href="versions.html">Версии</a>
+        <a href="requirements.html">Требования</a>
+        <a class="nav-download" href="download.html">Скачать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Возможности</div>
+        <h1>Возможности NekoBход</h1>
+        <p class="lead">Всё, что нужно для стабильного обхода DPI: движок zapret2, умные списки,
+          автоподбор стратегии, честные замеры, автофикс и собственная консоль с языком NekoScript.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="grid grid-2">
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <h3>Движок и 12 профилей обхода</h3>
+            <p>В основе — <strong>zapret2 / winws2</strong> и драйвер <strong>WinDivert</strong>.
+              Профили объединены из 26 без потери охвата: меньше классификаций на каждый пакет и меньше нагрузки.</p>
+            <ul>
+              <li>YouTube TLS и QUIC — отдельная стратегия.</li>
+              <li>Discord, голос и медиа на дополнительных TLS-портах.</li>
+              <li>Общий TLS по доменам и подсетям: Cloudflare, Google, Telegram Web, GitHub, облака.</li>
+              <li>Telegram MTProto, HTTP, общий QUIC, авто-TLS/HTTP/QUIC.</li>
+              <li>UDP захватывается только на 443 и портах голоса Discord — игровой UDP идёт мимо.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6c2.5-1.5 5-1.5 8 0s5.5 1.5 8 0M4 12c2.5-1.5 5-1.5 8 0s5.5 1.5 8 0M4 18c2.5-1.5 5-1.5 8 0s5.5 1.5 8 0"/></svg>
+            </div>
+            <h3>Умные списки и автообновление</h3>
+            <p>Домены и IP-подсети лежат в понятных текстовых файлах. Обновление идёт из официальных
+              источников: Cloudflare, Telegram, Google, CloudFront, Fastly и FlowSeal (общий и Google/YouTube).</p>
+            <ul>
+              <li>Проверка строк, нормализация, сортировка и удаление дублей.</li>
+              <li>SHA-256 каждого блока в <code>config\lists-update.state</code>; ручные правки не затираются.</li>
+              <li>Служебные и приватные диапазоны исключены из обхода.</li>
+              <li>Автозапуск обновления не чаще раза в 7 дней.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge mint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V9m5 9V5m5 13v-7m5 7V7"/></svg>
+            </div>
+            <h3>Автоподбор стратегии и скорость</h3>
+            <p>При первом запуске NekoBход сам перебирает стратегии и проверяет реальные соединения
+              к Discord, X/Twitter и YouTube. Рабочая стратегия записывается в конфиг и подставляется во все профили.</p>
+            <ul>
+              <li><code>[S]</code> → <code>[1]</code> — скорость сайтов: handshake и warm на открытом соединении.</li>
+              <li><code>[S]</code> → <code>[2]</code> — перебор стратегий по TCP + TLS + TTFB.</li>
+              <li>Конфиг не меняется, если выигрыш меньше 10%.</li>
+              <li><code>[P]</code> — пинг по этапам DNS → TCP → TLS → ответ сервера с вердиктом.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M3 12h3m12 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+            </div>
+            <h3>Тонкая оптимизация пинга</h3>
+            <p><code>[G]</code> → <code>[5]</code> (и команды SDK <code>opt</code>/<code>bench</code>/<code>pin</code>)
+              замеряют кандидатов через DNS-over-HTTPS и параллельный <code>curl --resolve</code>
+              (HTTPS/HTTP) или чистый TCP для <code>host:port</code>, а затем закрепляют самый быстрый рабочий IP в hosts.</p>
+            <ul>
+              <li>Наборы: GitHub и GitHub Pages, Reddit, Faceit, Radmin VPN, Minecraft и серверы, Discord, <code>all</code>.</li>
+              <li>Перед правкой hosts — резервная копия <code>logs\hosts.bak</code>.</li>
+              <li>Закрепление помечается в hosts и легко снимается: <code>[G]</code> → <code>[6]</code> или <code>unpin</code>.</li>
+              <li>Автофиксные записи при этом не затрагиваются.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge rose">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5 19.5 9.5M5 19l2.2-5.2L17 4l3 3-9.8 9.8L5 19Z"/></svg>
+            </div>
+            <h3>Автофикс проблемных сервисов</h3>
+            <p><code>[F]</code> проверяет превью YouTube и адреса Modrinth, CurseForge, Discord, X,
+              GitHub, Twitch, Steam: закрепляет быстрые IP в hosts и исключает проблемные домены из обхода.</p>
+            <ul>
+              <li>Превью YouTube: <code>i*.ytimg.com</code>, <code>s.ytimg.com</code>, <code>yt3/yt4.ggpht.com</code>.</li>
+              <li>Отдельный пункт <code>[F]</code> → <code>[5]</code> — только превью YouTube.</li>
+              <li><code>[F]</code> → <code>[2]</code> журнал, <code>[3]</code> сброс правок.</li>
+              <li>Трей запускает автофикс сам после старта и раз в 6 часов.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v8H6zM8 11V8a4 4 0 0 1 8 0v3"/><path d="M10 15h.01M14 15h.01"/></svg>
+            </div>
+            <h3>Игры, Telegram и моды</h3>
+            <p>Игровой профиль <code>[G]</code>: покрытие, добавление доменов, пинг, исключение IP сервера,
+              оптимизация пинга и снятие закрепления. Для модов — Modrinth, CurseForge, Geode и Geometry Dash.</p>
+            <ul>
+              <li>Telegram <code>[T]</code>: приложение через TgWsProxy или браузер через Cloudflare Worker.</li>
+              <li>Исключение IP сервера из обхода — <code>lists\ipset-exclude.txt</code>.</li>
+              <li>Faceit, Radmin VPN, Minecraft и популярные серверы — в списках и замерах.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 8 4 4-4 4M13 16h4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg>
+            </div>
+            <h3>NekoBhod SDK и NekoScript</h3>
+            <p><code>NekoSDK.exe</code> — отдельная консоль с иконкой «ящик с котиком». Внутри язык
+              NekoScript: команды, последовательности, переменные, ветвления, циклы, макросы и скрипты <code>.nkb</code>.</p>
+            <ul>
+              <li>Тонкая настройка без меню: <code>status</code>, <code>ping</code>, <code>test</code>, <code>add</code>/<code>del</code>, <code>opt</code>, <code>autofix</code>, <code>lists</code>.</li>
+              <li>Стандартный результат: <code>command successfully applied</code> или ошибка с причиной.</li>
+              <li>Запуск выражений: <code>NekoSDK.exe "run{demo.nkb}"</code>.</li>
+              <li>Подробности — на странице <a href="sdk.html">SDK и NekoScript</a>.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <div class="icon-badge mint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3>Удобство на каждый день</h3>
+            <p>Пурпурное «уютное» меню с котом, командный режим без анимаций, лёгкий трей и
+              автозапуск при входе — по желанию.</p>
+            <ul>
+              <li>Трей-иконка <code>[K]</code>: статус, память, сеть, автофикс, Telegram, пинг, обновления.</li>
+              <li>Автозапуск <code>[A]</code> — задача Планировщика <code>NekoBhod</code>.</li>
+              <li>Командный режим: <code>--start</code>, <code>--stop</code>, <code>--restart</code>, <code>--status</code>, <code>--sdk</code>.</li>
+              <li>Проверка обновлений <code>[U]</code> — движок zapret2 и TgWsProxy.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>Списки внутри</h2>
+          <p>Отдельные файлы для разных групп сервисов — проще добавлять свои домены и исключать лишнее.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Файл</th><th>Что внутри</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>hostlist-youtube.txt</code></td><td>YouTube, Google и CDN (включая авто-источник FlowSeal для Google/YouTube)</td></tr>
+              <tr><td><code>hostlist-nekobhod.txt</code></td><td>Общий список: Discord, Telegram Web, Cloudflare, X, Instagram, Reddit, Spotify, Wikipedia, VirusTotal, Ficbook и др.</td></tr>
+              <tr><td><code>hostlist-cloud.txt</code></td><td>GitHub и GitLab, AWS/Amazon, Google Cloud, Azure, DigitalOcean, Fastly, Akamai, Vercel, Netlify, WordPress, панели хостинга</td></tr>
+              <tr><td><code>hostlist-games.txt</code></td><td>Minecraft и серверы, Mojang, Forge/Fabric/OptiFine, Modrinth, CurseForge, Steam, CS, Epic Games, Unreal, Faceit, Radmin VPN</td></tr>
+              <tr><td><code>hostlist-ai.txt</code></td><td>TikTok, DeepSeek, Qwen/Alibaba Cloud, Hugging Face</td></tr>
+              <tr><td><code>hostlist-auto.txt</code></td><td>Домены, которые движок выучил сам после трёх неудачных подключений</td></tr>
+              <tr><td><code>ipset-nekobhod.txt</code></td><td>Подсети Cloudflare, Google, Discord, Telegram, Wikipedia</td></tr>
+              <tr><td><code>ipset-telegram.txt</code></td><td>MTProto-подсети Telegram</td></tr>
+              <tr><td><code>ipset-cloud.txt</code></td><td>CloudFront (AWS), крупные блоки AWS и Google Cloud, Akamai, Fastly, Microsoft Edge, GitHub Pages, Faceit</td></tr>
+              <tr><td><code>ipset-steam.txt</code></td><td>Valve/Steam для TCP-загрузок</td></tr>
+              <tr><td><code>hostlist-exclude.txt</code></td><td>Домены, которые обход не трогает</td></tr>
+              <tr><td><code>ipset-exclude.txt</code></td><td>IP серверов и диапазоны, которые обход не трогает</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <div>
+            <strong>Свои домены — просто</strong>
+            <p>Добавьте домен в <code>lists\hostlist-nekobhod.txt</code>, перезапустите обход
+              (<code>[3]</code>) или воспользуйтесь SDK: <code>add{example.com}</code>,
+              <code>add{games:example.org}</code>, <code>skip{...}</code>. Поддомены учитываются автоматически.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Что важно знать сразу</h2>
+        </div>
+        <div class="grid grid-3">
+          <div class="card card-soft">
+            <h3>Честные замеры</h3>
+            <p>На новом соединении 40–60 мс не бывает: только ICMP до YouTube — 55–85 мс, плюс TCP и TLS.
+              Быстрые цифры достигаются на уже открытом соединении, которое браузеры переиспользуют.</p>
+          </div>
+          <div class="card card-soft">
+            <h3>Автофикс обратим</h3>
+            <p>Все правки hosts помечаются и снимаются: автофикс — пунктом <code>[F]</code> → <code>[3]</code>,
+              закрепления пинга — <code>[G]</code> → <code>[6]</code>. Рядом остаётся <code>logs\hosts.bak</code>.</p>
+          </div>
+          <div class="card card-soft">
+            <h3>Никаких сторонних серверов</h3>
+            <p>NekoBход не подменяет DNS на чужой сервер и не гоняет трафик через свой. Telegram Web
+              разворачивается в вашем аккаунте Cloudflare, а TgWsProxy работает локально.</p>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:26px">
+          <a class="btn btn-primary" href="download.html">Скачать NekoBход</a>
+          <a class="btn btn-secondary" href="docs.html">Документация и FAQ</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="assets/nekobhod-sdk-icon.png" alt="" width="30" height="30">NekoBход</div>
+          <p>Портативный обход DPI для Windows на базе zapret2 / winws2 и WinDivert.
+            Установщик, портативная версия, SDK с языком NekoScript и подробная документация.</p>
+          <p class="small">Это не VPN. Используйте на свой риск и соблюдайте законодательство своей страны.</p>
+        </div>
+        <div>
+          <h3>Разделы</h3>
+          <ul>
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="features.html">Возможности</a></li>
+            <li><a href="sdk.html">SDK и NekoScript</a></li>
+            <li><a href="docs.html">Документация</a></li>
+            <li><a href="download.html">Скачать</a></li>
+            <li><a href="versions.html">История версий</a></li>
+            <li><a href="requirements.html">Требования</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Проект</h3>
+          <ul>
+            <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NekoBход · автор wyou25f</span>
+        <span>Windows 7 SP1–11 x64 · .NET Framework 4.x · PowerShell 5.1</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

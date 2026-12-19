@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Документация и база знаний — NekoBход</title>
+  <meta name="description" content="Документация NekoBход: быстрый старт, все пункты меню, командный режим, файлы, решение проблем и ссылки на полное руководство и SDK.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Документация — NekoBход">
+  <meta property="og:description" content="Быстрый старт, меню, командный режим, файлы и ответы на частые проблемы.">
+  <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nekobhod.ico" sizes="any">
+  <link rel="icon" href="assets/nekobhod-icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="NekoBход — на главную">
+        <span class="brand-mark"><img src="assets/nekobhod-icon.png" alt="" width="34" height="34"></span>
+        <span class="brand-text">
+          <span class="brand-name">NekoBход</span>
+          <span class="brand-sub">обход DPI для Windows</span>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="sdk.html">SDK и NekoScript</a>
+        <a href="docs.html" aria-current="page">Документация</a>
+        <a href="versions.html">Версии</a>
+        <a href="requirements.html">Требования</a>
+        <a class="nav-download" href="download.html">Скачать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Документация</div>
+        <h1>Документация и база знаний</h1>
+        <p class="lead">Быстрый старт, меню, командный режим, состав файлов и ответы на частые вопросы.
+          Здесь — самое нужное; полное руководство и спецификация SDK лежат в репозитории.</p>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="grid grid-3">
+          <a class="card card-link" href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">
+            <div class="icon-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>
+            </div>
+            <h3>Полное руководство</h3>
+            <p>Все пункты меню, профили, автофикс, Telegram, списки, настройка стратегий, диагностика и «если не работает».</p>
+            <span class="more">docs/manual.md →</span>
+          </a>
+          <a class="card card-link" href="sdk.html">
+            <div class="icon-badge rose">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 8 4 4-4 4M13 16h4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg>
+            </div>
+            <h3>SDK и NekoScript</h3>
+            <p>Грамматика языка, переменные, блоки, макросы, скрипты <code>.nkb</code>, NekoSDK.exe и все команды SDK.</p>
+            <span class="more">Открыть страницу SDK →</span>
+          </a>
+          <a class="card card-link" href="download.html">
+            <div class="icon-badge mint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+            </div>
+            <h3>Скачать и установить</h3>
+            <p>Установщик со всеми компонентами, портативный архив, требования и обновление без потери настроек.</p>
+            <span class="more">Перейти к загрузке →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container split">
+        <div>
+          <h2>Быстрый старт</h2>
+          <p><strong>Установщик</strong> <code>NekoBhod-Setup.exe</code> кладёт программу в папку пользователя,
+            создаёт ярлыки и запись удаления. <strong>Портативный вариант</strong> <code>nekobhod.zip</code>
+            просто распакуйте целиком в отдельную папку — установка не нужна.</p>
+          <ol>
+            <li>Запустите <strong>NekoBход.exe</strong> и нажмите «Да» в запросе администратора.</li>
+            <li>В меню выберите <code>[1] Запустить обход</code>. При первом запуске автоподбор стратегии
+              занимает 1–3 минуты, дальше старт почти мгновенный.</li>
+            <li>Проверьте доступ пунктом <code>[5]</code>. Если сайт не открылся, закройте вкладку и откройте заново.</li>
+          </ol>
+          <p class="small muted">Если превью YouTube серые — <code>[F]</code> → <code>[5]</code>, затем <code>Ctrl+F5</code>.
+            Остановить обход — <code>[2]</code>, перезапустить — <code>[3]</code>. Пункт <code>[0]</code> выходит только из меню,
+            обход продолжает работать.</p>
+        </div>
+        <div>
+          <div class="codeblock">
+            <div class="code-head"><span>Запуск без меню</span></div>
+            <pre><code>NekoBход.exe               запуск меню (UAC)
+nekobhod.bat --start       запустить обход и выйти
+nekobhod.bat --stop        остановить свой экземпляр
+nekobhod.bat --restart     перезапустить
+nekobhod.bat --status      RUNNING PID ... или STOPPED
+nekobhod.bat --sdk         открыть NekoBhod SDK
+NekoSDK.exe "run{demo.nkb}" выполнить скрипт NekoScript</code></pre>
+          </div>
+          <div class="callout amber">
+            <div>
+              <strong>Командный режим — для скриптов и ярлыков</strong>
+              <p>Вывод простой, без анимаций и цветов. Коды возврата: 0 — успех, 1 — не запущено/уже запущено,
+                2 — нет файлов, 3 — движок не стартовал. <code>--status</code> работает без администратора.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>Пункты меню</h2>
+          <p>Основной способ управления. В Windows 10/11 и на Windows 7 с VT меню оформлено в пурпурных
+            цветах; при недоступности VT включается простой текстовый вид с теми же пунктами.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Пункт</th><th>Что делает</th></tr></thead>
+            <tbody>
+              <tr><td><code>[1]</code></td><td>Запустить обход (раз в 7 дней сам обновляет списки)</td></tr>
+              <tr><td><code>[2]</code> / <code>[3]</code></td><td>Остановить / перезапустить свой экземпляр движка</td></tr>
+              <tr><td><code>[4]</code> / <code>[5]</code></td><td>ICMP-пинг и реальные HTTPS-запросы к сайтам</td></tr>
+              <tr><td><code>[6]</code> / <code>[7]</code></td><td>Проверить конфиг (<code>--dry-run</code>) / показать лог</td></tr>
+              <tr><td><code>[8]</code> / <code>[9]</code></td><td>Открыть папку / о программе</td></tr>
+              <tr><td><code>[N]</code></td><td>NekoBhod SDK: язык NekoScript и команды тонкой настройки</td></tr>
+              <tr><td><code>[S]</code></td><td>Скорость и стратегии: замер сайтов, перебор стратегий, текущая стратегия</td></tr>
+              <tr><td><code>[X]</code></td><td>Починить сайт через hosts: x.com, Modrinth, CurseForge</td></tr>
+              <tr><td><code>[D]</code></td><td>Ускорить Discord: закрепить самый быстрый рабочий IP Cloudflare</td></tr>
+              <tr><td><code>[G]</code></td><td>Игры: покрытие, добавить домены, пинг, исключить IP, оптимизировать пинг, снять закрепление</td></tr>
+              <tr><td><code>[P]</code></td><td>Где тормозит: DNS → TCP → TLS → ответ сервера, вердикт</td></tr>
+              <tr><td><code>[F]</code></td><td>Автофикс: всё, журнал, сброс, только Modrinth, только превью YouTube</td></tr>
+              <tr><td><code>[U]</code></td><td>Проверить обновления движка zapret2 и TgWsProxy</td></tr>
+              <tr><td><code>[L]</code></td><td>Списки: обновить, проверить хэши, очистить выученное</td></tr>
+              <tr><td><code>[K]</code></td><td>Трей-иконка возле часов</td></tr>
+              <tr><td><code>[T]</code></td><td>Telegram: приложение (TgWsProxy) или браузер (Cloudflare Worker)</td></tr>
+              <tr><td><code>[A]</code></td><td>Включить или выключить автозапуск при входе</td></tr>
+              <tr><td><code>[0]</code></td><td>Выход из меню (обход продолжает работать)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Частые вопросы</h2>
+          <p>Короткие ответы на то, что спрашивают чаще всего. Подробности — в полном руководстве.</p>
+        </div>
+        <div class="faq">
+          <details open>
+            <summary>Сайт не открывается — с чего начать?</summary>
+            <p>Проверьте конфиг пунктом <code>[6]</code> (должно быть <code>command line parameters verified</code>),
+              затем лог <code>[7]</code>. Убедитесь, что VPN, TUN и системный прокси выключены: внутри VPN-туннеля
+              DPI-обход не применяется. Если сайт не открылся один раз, автосписок добавит домен только после
+              третьей неудачи — проверьте <code>[L]</code> → <code>[2]</code>.</p>
+          </details>
+          <details>
+            <summary>Почему не работает Telegram?</summary>
+            <p>Telegram часто блокируют по IP-диапазонам — DPI-обход тут не помогает. Нажмите <code>[T]</code>:
+              <code>[1]</code> — приложение через локальный TgWsProxy, <code>[2]</code> — браузерная версия
+              через Cloudflare Worker в вашем аккаунте.</p>
+          </details>
+          <details>
+            <summary>Серые превью YouTube</summary>
+            <p>Нажмите <code>[F]</code> → <code>[5]</code>: автофикс проверит адреса <code>i*.ytimg.com</code>,
+              <code>s.ytimg.com</code>, <code>yt3/yt4.ggpht.com</code> и закрепит рабочий IP в hosts. Затем
+              <code>Ctrl+F5</code> в браузере. Трей делает это сам после старта и раз в 6 часов.</p>
+          </details>
+          <details>
+            <summary>Modrinth открывается, а моды и приложение — нет</summary>
+            <p>Это разные CDN. Запустите <code>[F]</code> → <code>[1]</code> либо <code>[X]</code> → <code>[2]</code>:
+              автофикс найдёт рабочий адрес или исключит проблемный домен из обхода. Затем перезапустите обход
+              <code>[3]</code>.</p>
+          </details>
+          <details>
+            <summary>Антивирус ругается на WinDivert</summary>
+            <p>WinDivert — драйвер перехвата пакетов, поэтому антивирусы часто помечают его как Riskware/PUA.
+              Это ожидаемо. Добавьте папку программы в исключения, только если доверяете источнику.</p>
+          </details>
+          <details>
+            <summary>«Запущен другой winws2.exe (не из этой папки)»</summary>
+            <p>В системе уже работает <code>winws2.exe</code> из другого zapret или FlowSeal. NekoBход не трогает
+              чужой процесс — закройте его в диспетчере задач или перезагрузитесь. Свой процесс программа отличает
+              по PID и пути к <code>winws2.exe</code>.</p>
+          </details>
+          <details>
+            <summary>Нет интернета после запуска</summary>
+            <p>Выберите <code>[2] Остановить</code>. Если не помогло — завершите <code>winws2.exe</code> в диспетчере
+              задач и перезагрузитесь. После смены провайдера удалите <code>config\autotune.state</code> и нажмите
+              <code>[1]</code>, чтобы заново подобрать стратегию.</p>
+          </details>
+          <details>
+            <summary>Меню без цветов или видны странные символы</summary>
+            <p>На Windows 7 без VT или старом conhost включается простой текстовый вид. Если видны
+              последовательности вида <code>←[38;5;...m</code>, запустите <code>nekobhod.bat</code> из обычного
+              окна <code>cmd</code> или Windows Terminal и не включайте <code>NKB_FORCE_VT=1</code>.</p>
+          </details>
+          <details>
+            <summary>Как добавить свой домен или исключить IP?</summary>
+            <p>Через SDK: <code>add{example.com}</code> или <code>add{games:example.org}</code>. Вручную — в
+              <code>lists\hostlist-nekobhod.txt</code>. Исключить домен: <code>skip{...}</code>, IP сервера:
+              <code>skipip{...}</code>. После правок перезапустите обход. Авто-блоки между маркерами
+              <code># &gt;&gt;&gt; NekoBhod auto</code> лучше не править вручную.</p>
+          </details>
+          <details>
+            <summary>Где журналы и как всё откатить?</summary>
+            <p>Журналы — в папке <code>logs\</code>: <code>nekobhod.log</code>, <code>strategy.log</code>,
+              <code>lists.log</code>, <code>autofix.log</code>, <code>sdk.log</code>. Резервные копии hosts и списков —
+              <code>logs\hosts.bak</code> и <code>lists\*.bak</code>. Снять закрепления hosts: <code>[G]</code> → <code>[6]</code>,
+              правки автофикса: <code>[F]</code> → <code>[3]</code>.</p>
+          </details>
+        </div>
+        <p class="small muted" style="margin-top:18px">Не нашли ответ? Полное руководство — <a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">docs/manual.md</a>.</p>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>Что лежит в папке</h2>
+          <p>Коротко о главных файлах. Полный список — в руководстве.</p>
+        </div>
+        <div class="grid grid-3">
+          <div class="card card-soft">
+            <h3>Запуск и меню</h3>
+            <ul>
+              <li><code>NekoBход.exe</code> — запускатор с иконкой кота (UAC)</li>
+              <li><code>nekobhod.bat</code> — меню и командный режим</li>
+              <li><code>NekoSDK.exe</code> / <code>NekoSDK.bat</code> — SDK и NekoScript</li>
+              <li><code>tools\nkb.exe</code>, <code>tools\tray.exe</code> — быстрый helper и трей</li>
+            </ul>
+          </div>
+          <div class="card card-soft">
+            <h3>Движок и данные</h3>
+            <ul>
+              <li><code>winws2.exe</code>, <code>cygwin1.dll</code> — движок zapret2</li>
+              <li><code>WinDivert.dll</code>, <code>WinDivert64.sys</code> — драйвер</li>
+              <li><code>lua\</code>, <code>files\fake\</code>, <code>windivert.filter\</code> — данные zapret2</li>
+              <li><code>config\nekobhod.conf</code> — профили и стратегии</li>
+              <li><code>lists\</code> — домены, подсети, исключения</li>
+            </ul>
+          </div>
+          <div class="card card-soft">
+            <h3>Скрипты и документация</h3>
+            <ul>
+              <li><code>tools\sdk.ps1</code> — консоль и интерпретатор NekoScript</li>
+              <li><code>config\sdk-scripts\*.nkb</code> — скрипты (пример <code>demo.nkb</code>)</li>
+              <li><code>docs\manual.md</code>, <code>docs\sdk.md</code></li>
+              <li><code>win7\</code>, <code>arm64\</code> — драйверы для особых систем</li>
+              <li><code>logs\</code> — журналы и резервные копии</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="assets/nekobhod-sdk-icon.png" alt="" width="30" height="30">NekoBход</div>
+          <p>Портативный обход DPI для Windows на базе zapret2 / winws2 и WinDivert.
+            Установщик, портативная версия, SDK с языком NekoScript и подробная документация.</p>
+          <p class="small">Это не VPN. Используйте на свой риск и соблюдайте законодательство своей страны.</p>
+        </div>
+        <div>
+          <h3>Разделы</h3>
+          <ul>
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="features.html">Возможности</a></li>
+            <li><a href="sdk.html">SDK и NekoScript</a></li>
+            <li><a href="docs.html">Документация</a></li>
+            <li><a href="download.html">Скачать</a></li>
+            <li><a href="versions.html">История версий</a></li>
+            <li><a href="requirements.html">Требования</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Проект</h3>
+          <ul>
+            <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
+            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NekoBход · автор wyou25f</span>
+        <span>Windows 7 SP1–11 x64 · .NET Framework 4.x · PowerShell 5.1</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

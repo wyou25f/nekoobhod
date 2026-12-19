@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wyou25f.github.io/nekoobhod/sitemap.xml
