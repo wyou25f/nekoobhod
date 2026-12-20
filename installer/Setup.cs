@@ -26,13 +26,18 @@ namespace NekoBhodSetup
         public const string SiteUrl = "https://wyou25f.github.io/nekoobhod/";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\NekoBhod";
         const string PayloadResource = "payload.bin";
-        const string IconResource = "nekobhod.ico";
+        const string IconResource = "nekobhod-setup.ico";
 
         [STAThread]
         static int Main(string[] args)
         {
             Options opt = Options.Parse(args);
             string exe = Assembly.GetExecutingAssembly().Location;
+            // When launched through the native stub, the real installer exe is
+            // passed in NEKOBHOD_SETUP_EXE (the managed core itself runs from a
+            // temporary folder). Use it for copying uninstall.exe and self-delete.
+            string launcherExe = Environment.GetEnvironmentVariable("NEKOBHOD_SETUP_EXE");
+            if (!string.IsNullOrEmpty(launcherExe) && File.Exists(launcherExe)) exe = launcherExe;
             bool isUninstallExe = string.Equals(Path.GetFileName(exe), "uninstall.exe", StringComparison.OrdinalIgnoreCase);
 
             if (opt.Help)
@@ -85,7 +90,9 @@ namespace NekoBhodSetup
                 "NekoBhod-Setup.exe /uninstall   удалить NekoBход\r\n" +
                 "NekoBhod-Setup.exe /uninstall /S  тихое удаление\r\n" +
                 "NekoBhod-Setup.exe /help        эта справка\r\n\r\n" +
-                "По умолчанию программа ставится в %LOCALAPPDATA%\\Programs\\NekoBход.";
+                "По умолчанию программа ставится в %LOCALAPPDATA%\\Programs\\NekoBход.\r\n" +
+                "Если .NET Framework 4.x не установлен, установщик сам предложит скачать\r\n" +
+                "и установить .NET Framework 4.8 (потребуются интернет и права администратора).";
             if (silent) Log(text);
             else MessageBox.Show(text, "NekoBход Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -706,7 +713,7 @@ namespace NekoBhodSetup
             header.Controls.Add(osTag);
 
             Label intro = new Label();
-            intro.Text = "Установщик уже содержит все компоненты: движок zapret2, драйвер WinDivert, списки, NekoBход SDK с языком NekoScript и документацию. Интернет при установке не нужен.";
+            intro.Text = "Внутри уже все компоненты: движок zapret2, WinDivert, списки, NekoBход SDK с NekoScript и документация. Если .NET Framework 4.x не установлен, установщик сам предложит поставить .NET Framework 4.8.";
             intro.ForeColor = Color.FromArgb(71, 67, 93);
             intro.Location = new Point(30, 114);
             intro.Size = new Size(600, 44);

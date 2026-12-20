@@ -56,14 +56,18 @@
         <div class="download-grid">
           <article class="download-card primary">
             <span class="tag">Рекомендуется</span>
+            <img class="setup-icon" src="assets/nekobhod-setup-icon.png" alt="" width="64" height="64">
             <h2>Установщик</h2>
-            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,1 МБ (2 202 624 байт) · Windows 7 SP1–11 x64</p>
+            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,3 МБ (2 371 584 байт) · Windows 7 SP1–11 x64</p>
             <p>Красивый мастер установки со всеми компонентами и программой внутри. Создаёт ярлыки
               «NekoBход» и «NekoBход SDK», добавляет запись удаления и при желании сразу запускает программу.</p>
             <ul>
-              <li>Установка в папку пользователя — права администратора при установке не нужны.</li>
+              <li>Установка в папку пользователя — права администратора обычно не нужны; они требуются
+                только для установки .NET Framework на чистой Windows 7.</li>
               <li>Можно выбрать другую папку и отключить ярлыки.</li>
               <li>На Windows 7 автоматически предлагает WinDivert 2.2.0-C.</li>
+              <li>Если .NET Framework 4.x нет, установщик предложит скачать и поставить .NET Framework 4.8
+                (нужны интернет и права администратора).</li>
               <li>Удаление — через «Программы и компоненты» или «Установка и удаление программ».</li>
               <li>Тихий режим для скриптов: <code>NekoBhod-Setup.exe /S</code>.</li>
             </ul>
@@ -72,7 +76,7 @@
               Скачать установщик
             </a>
             <div class="hash-box">
-              SHA-256 установщика:<br><code>8867E8ED395085F4BF11F525C40D7A09A3F81ACD50E4BEAC5A70F6F333182FC7</code>
+              SHA-256 установщика:<br><code>36B75FFD9092BC899CFAA734BD1F1041698BE05F501FEA5D162FA3BD000EF5EB</code>
             </div>
           </article>
 
@@ -145,7 +149,9 @@
               <li><strong>ОС:</strong> Windows 7 SP1 – 11 x64 (32-битные не поддерживаются).</li>
               <li><strong>Права:</strong> администратор для запуска обхода.</li>
               <li><strong>Сеть:</strong> выключенные VPN, TUN и системный прокси.</li>
-              <li><strong>Компоненты:</strong> .NET Framework 4.x и PowerShell 5.1 (входят в Windows 7 SP1–11).</li>
+              <li><strong>Компоненты:</strong> .NET Framework 4.x (установщик сам предложит .NET 4.8, если
+                его нет) и PowerShell 5.1. На Windows 8 и новее .NET 4.x уже входит в систему; на чистой
+                Windows 7 SP1 дополнительно нужен WMF 5.1 для PowerShell 5.1.</li>
               <li><strong>Место:</strong> около 6 МБ на диске.</li>
               <li><strong>ARM64:</strong> Windows 11 ARM64 — только через x64-эмуляцию и <code>arm64\install-arm64.bat</code>.</li>
             </ul>
@@ -181,7 +187,8 @@
       <div class="container">
         <div class="section-head">
           <h2>Что внутри установщика</h2>
-          <p>Ничего не нужно доустанавливать вручную — все компоненты уже в одном файле.</p>
+          <p>Все компоненты программы уже в одном файле. На чистой Windows 7 установщик дополнительно
+            поможет поставить .NET Framework 4.8, без которого не запустятся лаунчер и SDK.</p>
         </div>
         <div class="grid grid-3">
           <div class="card">

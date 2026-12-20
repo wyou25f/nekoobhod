@@ -46,8 +46,8 @@
       <div class="container">
         <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Требования</div>
         <h1>Требования и совместимость</h1>
-        <p class="lead">NekoBход рассчитан на Windows 7 SP1–11 x64 и не требует сторонних модулей.
-          Вот что нужно для работы и что важно учитывать заранее.</p>
+        <p class="lead">NekoBход рассчитан на Windows 7 SP1–11 x64. Почти всё нужное уже есть в системе,
+          а на чистой Windows 7 установщик поможет поставить .NET Framework 4.8. Вот что важно учитывать заранее.</p>
       </div>
     </section>
 
@@ -75,8 +75,11 @@
             <ul>
               <li><strong>Права администратора</strong> обязательны для запуска обхода: WinDivert загружает драйвер ядра.</li>
               <li><strong>VPN, TUN и системный прокси должны быть выключены</strong> — иначе трафик идёт мимо WinDivert.</li>
-              <li><strong>.NET Framework 4.x</strong> — для лаунчера, <code>NekoSDK.exe</code>, helper'а и трея.</li>
-              <li><strong>PowerShell 5.1</strong> — для меню, скриптов и SDK.</li>
+              <li><strong>.NET Framework 4.x</strong> — для лаунчера, <code>NekoSDK.exe</code>, helper'а и трея.
+                На Windows 8 и новее уже входит в систему; на чистой Windows 7 SP1 установщик предложит
+                скачать и поставить .NET Framework 4.8.</li>
+              <li><strong>PowerShell 5.1</strong> — для меню, скриптов и SDK. На Windows 7 SP1 ставится
+                отдельно через Windows Management Framework 5.1 (WMF 5.1) после .NET Framework 4.x.</li>
               <li><strong>Место на диске:</strong> около 6 МБ; установщик и портативный архив — около 2 МБ.</li>
               <li>Сторонние модули, Node.js и Python не требуются. <code>curl.exe</code> из Windows 10/11 используется для проверок; TgWsProxy и Wrangler скачиваются только по желанию для Telegram.</li>
             </ul>
@@ -97,7 +100,7 @@
             <tbody>
               <tr><td><strong>Windows 10 / 11 x64</strong></td><td><span class="badge mint">Основной вариант</span></td><td>Работает сразу, ничего заменять не нужно.</td></tr>
               <tr><td><strong>Windows 8 / 8.1 x64</strong></td><td><span class="badge mint">Работает</span></td><td>Может потребоваться отключить Secure Boot, если драйвер WinDivert не загружается.</td></tr>
-              <tr><td><strong>Windows 7 SP1 x64</strong></td><td><span class="badge amber">С заменой драйвера</span></td><td>WinDivert 2.2.0-C: установщик предложит заменить файлы, либо <code>win7\install-win7.bat</code> от администратора. Альтернатива — обновления ESU. Windows 7 без SP1 и 32-битная не поддерживаются.</td></tr>
+              <tr><td><strong>Windows 7 SP1 x64</strong></td><td><span class="badge amber">С заменой драйвера</span></td><td>WinDivert 2.2.0-C: установщик предложит заменить файлы, либо <code>win7\install-win7.bat</code> от администратора. Если .NET Framework 4.x нет, установщик предложит поставить .NET 4.8 (нужны интернет и права администратора); для PowerShell 5.1 поставьте WMF 5.1. Альтернатива — обновления ESU. Windows 7 без SP1 и 32-битная не поддерживаются.</td></tr>
               <tr><td><strong>Windows 11 ARM64</strong></td><td><span class="badge amber">Через эмуляцию</span></td><td><code>winws2.exe</code> запускается как x64-приложение. Нужен неподписанный ARM64-драйвер и режим testsigning: <code>arm64\install-arm64.bat</code> от администратора и перезагрузка. Надпись «Тестовый режим» после перезагрузки ожидаема.</td></tr>
               <tr><td><strong>Windows Server 2012+ x64</strong></td><td><span class="badge">Теоретически</span></td><td>Нужен компонент «Беспроводная сеть» (Wireless Networking).</td></tr>
               <tr><td><strong>Windows x86 (32-бит)</strong></td><td><span class="badge" style="background:var(--rose-soft);color:var(--rose)">Не поддерживается</span></td><td>В пакете только x64-драйвер и x64-движок.</td></tr>
@@ -108,7 +111,18 @@
           <div>
             <strong>Права администратора обязательны на любой версии</strong>
             <p>WinDivert загружает драйвер ядра. Установщик создаёт ярлыки и файлы в папке пользователя без прав
-              администратора, а UAC запрашивает уже сама программа при запуске.</p>
+              администратора; они нужны только для установки .NET Framework 4.8 на Windows 7, а UAC запрашивает
+              уже сама программа при запуске.</p>
+          </div>
+        </div>
+        <div class="callout mint" style="margin-top:18px">
+          <div>
+            <strong>Если .NET Framework 4.x не установлен</strong>
+            <p>Нативный лаунчер установщика проверит реестр ещё до запуска управляемого мастера. Если .NET 4.x
+              нет, он предложит скачать официальный веб-установщик .NET Framework 4.8 с сайта Microsoft,
+              запустит его и после завершения продолжит установку NekoBход. Нужны подключение к интернету и
+              права администратора. Без интернета установите .NET Framework 4.8 вручную и запустите
+              <code>NekoBhod-Setup.exe</code> снова.</p>
           </div>
         </div>
       </div>

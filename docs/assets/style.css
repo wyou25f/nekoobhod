@@ -1024,6 +1024,13 @@ td code {
   font-weight: 600;
 }
 
+.download-card .setup-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 0 12px;
+}
+
 .download-card h2 {
   padding-right: 110px;
   margin-bottom: 8px;
