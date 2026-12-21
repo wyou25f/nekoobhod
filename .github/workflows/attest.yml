@@ -1,0 +1,33 @@
+name: Attest release files
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/download/**'
+      - '.github/workflows/attest.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Attest NekoBhod-Setup.exe
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: docs/download/NekoBhod-Setup.exe
+
+      - name: Attest nekobhod.zip
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: docs/download/nekobhod.zip
