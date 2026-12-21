@@ -1,8 +1,10 @@
-param([switch]$Elevated)
+﻿param([switch]$Elevated)
 
-# NekoBход autotune: tests DPI bypass strategies against Discord/X/YouTube,
+# NekoBход autotune: tests DPI bypass strategies against Discord/X/Cloudflare/YouTube,
 # picks the first one that actually connects, and writes config\nekobhod.conf.
 # ASCII output only; Russian wording is printed by nekobhod.bat.
+# Note: tcp_seq=-10000 is intentionally not used in candidates: on Rostelecom it
+# helps Google/YouTube but breaks Cloudflare-fronted services (Discord, X, etc.).
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -55,7 +57,7 @@ function Stop-OwnEngines {
 }
 
 function Test-Url([string]$url) {
-    $code = & $curl --ssl-no-revoke --noproxy '*' -s -o NUL -w '%{http_code}' --connect-timeout 5 --max-time 8 $url 2>$null
+    $code = & $curl -4 --ssl-no-revoke --noproxy '*' -s -o NUL -w '%{http_code}' --connect-timeout 4 --max-time 7 $url 2>$null
     if ($code -match '^[1-5][0-9][0-9]$') { return [string]$code }
     return '000'
 }
@@ -84,6 +86,7 @@ $direct = [ordered]@{}
 foreach ($t in @(
     @{ n = 'Discord'; u = 'https://discord.com/api/v10/gateway' },
     @{ n = 'X/Twitter'; u = 'https://x.com' },
+    @{ n = 'Cloudflare'; u = 'https://www.cloudflare.com/' },
     @{ n = 'YouTube'; u = 'https://www.youtube.com/generate_204' })) {
     $direct[$t.n] = Test-Url $t.u
     Write-Host ("    {0,-10} {1}" -f $t.n, (Format-Code $direct[$t.n]))
@@ -91,20 +94,18 @@ foreach ($t in @(
 }
 
 $fake = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=6'
-$fakeSeq = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:tcp_seq=-10000:repeats=6'
-$fakeGoog = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=6:tls_mod=rnd,dupsid,sni=www.google.com'
-$fakeGoogSeq = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:tcp_seq=-10000:repeats=6:tls_mod=rnd,dupsid,sni=www.google.com'
+$fakeGoog = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=2:tls_mod=rnd,dupsid,sni=www.google.com'
+$fakeGoog6 = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=6:tls_mod=rnd,dupsid,sni=www.google.com'
 $fakeTtl = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=6:ip_autottl=-2,3-20:ip6_autottl=-2,3-20'
 
 $candidates = @(
-    @{ Name = 'fakeseq + multidisorder midsld'; Lines = @($fakeSeq, '--lua-desync=multidisorder:pos=midsld') },
     @{ Name = 'fake google-sni + multidisorder 1,midsld'; Lines = @($fakeGoog, '--lua-desync=multidisorder:pos=1,midsld') },
-    @{ Name = 'fake google-sni seq + multidisorder 1,midsld'; Lines = @($fakeGoogSeq, '--lua-desync=multidisorder:pos=1,midsld') },
-    @{ Name = 'fake + multisplit 1'; Lines = @($fake, '--lua-desync=multisplit:pos=1') },
+    @{ Name = 'fake google-sni r6 + multidisorder 1,midsld'; Lines = @($fakeGoog6, '--lua-desync=multidisorder:pos=1,midsld') },
     @{ Name = 'fake google-sni + multisplit 1'; Lines = @($fakeGoog, '--lua-desync=multisplit:pos=1') },
+    @{ Name = 'fake google-sni r6 + multisplit 1'; Lines = @($fakeGoog6, '--lua-desync=multisplit:pos=1') },
     @{ Name = 'fake + multidisorder 1,midsld'; Lines = @($fake, '--lua-desync=multidisorder:pos=1,midsld') },
     @{ Name = 'fake autottl + multidisorder 1,midsld'; Lines = @($fakeTtl, '--lua-desync=multidisorder:pos=1,midsld') },
-    @{ Name = 'fake + fakedsplit'; Lines = @($fake, '--lua-desync=fakedsplit:ip_autottl=-2,3-20:ip6_autottl=-2,3-20:tcp_md5') },
+    @{ Name = 'fake autottl + fakedsplit'; Lines = @($fakeTtl, '--lua-desync=fakedsplit:ip_autottl=-2,3-20:ip6_autottl=-2,3-20:tcp_md5') },
     @{ Name = 'multidisorder 1,midsld only'; Lines = @('--lua-desync=multidisorder:pos=1,midsld') },
     @{ Name = 'multisplit 1 only'; Lines = @('--lua-desync=multisplit:pos=1') }
 )
@@ -161,17 +162,19 @@ foreach ($c in $candidates) {
 
     $d = Test-Url 'https://discord.com/api/v10/gateway'
     $x = Test-Url 'https://x.com'
+    $cf = Test-Url 'https://www.cloudflare.com/'
     $y = Test-Url 'https://www.youtube.com/generate_204'
     $score = 0
     if ($d -ne '000') { $score += 10 }
     if ($x -ne '000') { $score += 10 }
-    if ($y -eq '000') { $score -= 5 }
-    Write-Host ("    {0,-48} Discord {1,-8} X {2,-8} YouTube {3}" -f $c.Name, (Format-Code $d), (Format-Code $x), (Format-Code $y))
-    $report.Add(("candidate {0}: Discord={1} X={2} YouTube={3} score={4}" -f $c.Name, (Format-Code $d), (Format-Code $x), (Format-Code $y), $score))
+    if ($cf -ne '000') { $score += 10 }
+    if ($y -eq '000') { $score -= 5 } else { $score += 10 }
+    Write-Host ("    {0,-48} Discord {1,-8} X {2,-8} Cloudflare {3,-8} YouTube {4}" -f $c.Name, (Format-Code $d), (Format-Code $x), (Format-Code $cf), (Format-Code $y))
+    $report.Add(("candidate {0}: Discord={1} X={2} Cloudflare={3} YouTube={4} score={5}" -f $c.Name, (Format-Code $d), (Format-Code $x), (Format-Code $cf), (Format-Code $y), $score))
 
     Stop-OwnEngines
     if ($score -gt $bestScore) { $bestScore = $score; $best = $c }
-    if ($score -ge 20 -and $y -ne '000') { break }
+    if ($score -ge 40 -and $y -ne '000') { break }
 }
 
 Stop-OwnEngines
@@ -187,8 +190,7 @@ if ($null -eq $best -or $bestScore -lt 10) {
 
 if (-not (Test-Path $template)) { Write-Host "  ERROR: template missing"; exit 2 }
 $tpl = Get-Content -LiteralPath $template -Raw -Encoding UTF8
-$strategy = ($best.Lines -join "`r`n")
-$newConf = $tpl.Replace('@TLS_STRATEGY@', $strategy)
+$newConf = ($tpl -replace "`r?`n", "`r`n").Replace('@TLS_STRATEGY@', ($best.Lines -join "`r`n"))
 if (Test-Path $conf) { Copy-Item -LiteralPath $conf -Destination "$conf.bak" -Force }
 [IO.File]::WriteAllText($conf, $newConf, (New-Object Text.UTF8Encoding($false)))
 

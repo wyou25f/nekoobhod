@@ -10,7 +10,8 @@
 # Автофикс NekoBход: сам находит, что именно сломано, и чинит.
 #
 # 1. Проверяет реальный TLS/HTTPS до Modrinth, CurseForge, Discord, X, GitHub,
-#    Twitch и Steam — напрямую и по каждому адресу CDN.
+#    Twitch, Steam, Wikipedia, Instagram, Facebook и WhatsApp — напрямую и по
+#    каждому адресу CDN.
 # 2. Если текущий адрес медленный или не отвечает — через DNS-over-HTTPS
 #    находит рабочие адреса, замеряет каждый и закрепляет самый быстрый в hosts.
 # 3. Если TCP соединяется, а TLS не проходит ни по одному адресу — значит
@@ -51,6 +52,7 @@ $protected = @(
     'cloudflare.com', 'cloudflare-dns.com',
     'wikipedia.org', 'wikimedia.org',
     'telegram.org', 't.me', 'telegram.me',
+    'instagram.com', 'cdninstagram.com', 'facebook.com', 'facebook.net', 'fbcdn.net', 'whatsapp.com', 'whatsapp.net', 'meta.com',
     'spotify.com', 'scdn.co', 'spotifycdn.com',
     'tiktok.com', 'tiktokcdn.com', 'tiktokv.com', 'ttwstatic.com', 'byteoversea.com', 'bytedance.com',
     'openai.com', 'chatgpt.com', 'anthropic.com', 'claude.ai', 'huggingface.co', 'hf.co', 'deepseek.com', 'qwen.ai'
@@ -94,6 +96,14 @@ $ytProbePaths = @{
 }
 # Резервные адреса Google Edge: проверяются, только если DNS-пул не дал рабочего.
 $ytFallbackIps = @('142.251.147.6', '142.251.154.13', '142.250.197.46', '142.250.150.91')
+# Резервные адреса WhatsApp Edge: router DNS отдаёт NXDOMAIN, а публичные DoH
+# в этом регионе часто возвращают 157.240.x/31.13.x, которые провайдер режет.
+# Эти адреса проверяются тем же TLS-замером и закрепляются только если отвечают.
+$waFallbackIps = @('57.145.23.32', '57.145.5.32')
+# Резервные адреса Wikimedia: основной адрес www.wikipedia.org у части
+# провайдеров периодически теряет пакеты; альтернативные Edge-адреса
+# проверяются тем же TLS-замером и закрепляются только если отвечают.
+$wikiFallbackIps = @('208.80.153.224', '103.102.166.224', '185.15.58.224')
 
 $targets = @(
     @{ Name = 'YouTube';    Hosts = @('i.ytimg.com', 'i1.ytimg.com', 'i2.ytimg.com', 'i3.ytimg.com', 'i4.ytimg.com', 'i9.ytimg.com', 'img.youtube.com', 's.ytimg.com', 'yt3.ggpht.com', 'yt4.ggpht.com', 'yt3.googleusercontent.com'); Probe = $true },
@@ -103,7 +113,11 @@ $targets = @(
     @{ Name = 'X';          Hosts = @('x.com', 'www.x.com') },
     @{ Name = 'GitHub';     Hosts = @('github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com', 'codeload.github.com') },
     @{ Name = 'Twitch';     Hosts = @('www.twitch.tv', 'clips.twitch.tv', 'static-cdn.jtvnw.net') },
-    @{ Name = 'Steam';      Hosts = @('store.steampowered.com', 'api.steampowered.com', 'steamcommunity.com') }
+    @{ Name = 'Steam';      Hosts = @('store.steampowered.com', 'api.steampowered.com', 'steamcommunity.com') },
+    @{ Name = 'Wikipedia';  Hosts = @('www.wikipedia.org', 'wikipedia.org', 'en.wikipedia.org', 'ru.wikipedia.org') },
+    @{ Name = 'Instagram';  Hosts = @('www.instagram.com', 'instagram.com', 'static.cdninstagram.com', 'scontent.cdninstagram.com') },
+    @{ Name = 'Facebook';   Hosts = @('www.facebook.com', 'facebook.com', 'static.xx.fbcdn.net', 'scontent.xx.fbcdn.net') },
+    @{ Name = 'WhatsApp';   Hosts = @('web.whatsapp.com', 'www.whatsapp.com', 'static.whatsapp.net', 'scontent.whatsapp.net', 'mmg.whatsapp.net') }
 )
 
 function Write-Log([string]$text) {
@@ -144,7 +158,7 @@ function Get-DohIps([string]$name) {
     foreach ($url in $queries) {
         try {
             $req = [Net.HttpWebRequest]::Create($url)
-            $req.Headers.Add('accept', 'application/dns-json')
+            $req.Accept = 'application/dns-json'
             $req.Proxy = $null
             $req.Timeout = 6000
             $req.ReadWriteTimeout = 6000
@@ -162,7 +176,7 @@ function Get-DohIps([string]$name) {
                 }
             }
         } catch { }
-        if ($list.Count -gt 0) { break }
+        # Опросить оба DoH-сервера: они могут вернуть разные адреса CDN.
     }
     return $list
 }
@@ -541,6 +555,12 @@ foreach ($target in $targets) {
             if ($sysIp) { $candidates.Add($sysIp) }
             if ($pinned -and -not $candidates.Contains($pinned)) { $candidates.Add($pinned) }
             foreach ($ip in (Get-DohIps $h)) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+            if ($target.Name -eq 'WhatsApp') {
+                foreach ($ip in $waFallbackIps) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+            }
+            if ($target.Name -eq 'Wikipedia') {
+                foreach ($ip in $wikiFallbackIps) { if (-not $candidates.Contains($ip)) { $candidates.Add($ip) } }
+            }
         }
         if ($candidates.Count -eq 0) {
             Write-Log ($h + ': адресов нет ни у системы, ни у DoH — пропускаю')

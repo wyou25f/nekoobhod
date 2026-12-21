@@ -85,7 +85,13 @@
               <code>strategy-test.ps1</code>: 11 целей, TCP RTT, jitter и score.</li>
             <li><strong>Трей и автофикс.</strong> Быстрые действия старт/стоп/перезапуск, «Статус и диагностика»,
               «Пинг и скорость», «Покрытие сайтов», автофикс и Telegram; тихая проверка обновлений и диалог
-              «да/нет». Автофикс проверяет покрытие перед исключением домена и делает третью попытку замера.</li>
+              «да/нет». Автофикс проверяет покрытие перед исключением домена и делает третью попытку замера.
+              Instagram, Facebook и WhatsApp чинятся через DoH-закрепление адресов в hosts, а для Wikipedia
+              проверяются резервные адреса Wikimedia, если основной теряет пакеты.</li>
+            <li><strong>Стабильный обход Cloudflare.</strong> Из стратегий убран <code>tcp_seq=-10000</code>,
+              который на Ростелекоме оставлял только YouTube/Google и ломал Discord, X, CurseForge и Cloudflare.
+              Старые конфиги мигрируют автоматически (<code>tools\migrate-config.ps1</code>), автоподбор и
+              <code>strategy-test</code> проверяют Cloudflare, а <code>speedtest</code> измеряет по IPv4.</li>
             <li><strong>Самостоятельный сайт.</strong> Свои страницы <code>manual.html</code>,
               <code>sdk-manual.html</code>, <code>third-party.html</code>, <code>license.html</code>, загрузки в
               <code>docs\download\</code> и манифест <code>docs\version.json</code>. GitHub остаётся ссылкой на

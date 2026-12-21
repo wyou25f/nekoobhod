@@ -87,11 +87,21 @@ function Stop-OwnEngines {
     Start-Sleep -Milliseconds 800
 }
 
+function Resolve-IPv4([string]$name) {
+    try {
+        foreach ($a in [Net.Dns]::GetHostAddresses($name)) {
+            if ($a.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork) { return $a.IPAddressToString }
+        }
+    } catch { }
+    return $name
+}
+
 function Measure-Tls([string]$name) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $tcp = New-Object Net.Sockets.TcpClient
+    $ip = Resolve-IPv4 $name
     try {
-        $iar = $tcp.BeginConnect($name, 443, $null, $null)
+        $iar = $tcp.BeginConnect($ip, 443, $null, $null)
         if (-not $iar.AsyncWaitHandle.WaitOne(2500)) { return -1 }
         $tcp.EndConnect($iar)
         $tcp.NoDelay = $true
@@ -126,12 +136,13 @@ function Median([int[]]$values) {
 
 function Measure-Tcp([string]$hostName) {
     # Чистый TCP RTT (медиана из 2 подключений к 443) — физика маршрута.
+    $ip = Resolve-IPv4 $hostName
     $samples = @()
     for ($i = 0; $i -lt 2; $i++) {
         $sw = [Diagnostics.Stopwatch]::StartNew()
         $c = New-Object Net.Sockets.TcpClient
         try {
-            $iar = $c.BeginConnect($hostName, 443, $null, $null)
+            $iar = $c.BeginConnect($ip, 443, $null, $null)
             if ($iar.AsyncWaitHandle.WaitOne(2000)) {
                 $c.EndConnect($iar)
                 $sw.Stop()
@@ -209,19 +220,19 @@ $targets = @(
 )
 $targetCount = $targets.Count
 $minOk = [int][math]::Max(4, [math]::Ceiling($targetCount / 2))
-$fakeSeq = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:tcp_seq=-10000:repeats=2:tls_mod=rnd,dupsid,sni=www.google.com'
-$fakePlain = '--lua-desync=fake:blob=fake_default_tls:repeats=2:tls_mod=rnd,dupsid,sni=www.google.com'
-$fakeAuto1 = '--lua-desync=fake:blob=zero4:tcp_seq=-10000:tcp_ack=-66000:repeats=11'
-$fakeAuto2 = '--lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:repeats=11'
+$fakeGoog2 = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=2:tls_mod=rnd,dupsid,sni=www.google.com'
+$fakeGoog6 = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=6:tls_mod=rnd,dupsid,sni=www.google.com'
 $fakeTtl = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=6:ip_autottl=-2,3-20:ip6_autottl=-2,3-20'
+$fake = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:repeats=6'
 
 $candidates = @(
-    @{ Name = 'Текущая: fake+seq и multidisorder'; Lines = @($fakeSeq, '--lua-desync=multidisorder:pos=1,midsld') },
-    @{ Name = 'FAKE TLS AUTO: zero4 + 11 повторов'; Lines = @($fakeAuto1, $fakeAuto2, '--lua-desync=multidisorder:pos=1,midsld') },
-    @{ Name = 'fake+seq и multidisorder midsld'; Lines = @('--lua-desync=fake:blob=fake_default_tls:tcp_md5:tcp_seq=-10000:repeats=2:tls_mod=rnd,dupsid,sni=www.google.com', '--lua-desync=multidisorder:pos=midsld') },
-    @{ Name = 'fake без seq и multidisorder'; Lines = @($fakePlain, '--lua-desync=multidisorder:pos=1,midsld') },
+    @{ Name = 'Текущая: fake google-sni и multidisorder'; Lines = @($fakeGoog2, '--lua-desync=multidisorder:pos=1,midsld') },
+    @{ Name = 'fake google-sni r6 и multidisorder'; Lines = @($fakeGoog6, '--lua-desync=multidisorder:pos=1,midsld') },
+    @{ Name = 'fake google-sni и multisplit'; Lines = @($fakeGoog2, '--lua-desync=multisplit:pos=1') },
+    @{ Name = 'fake без sni и multidisorder'; Lines = @($fake, '--lua-desync=multidisorder:pos=1,midsld') },
     @{ Name = 'fake autottl и fakedsplit'; Lines = @($fakeTtl, '--lua-desync=fakedsplit:ip_autottl=-2,3-20:ip6_autottl=-2,3-20:tcp_md5') },
-    @{ Name = 'Только multidisorder 1,midsld'; Lines = @('--lua-desync=multidisorder:pos=1,midsld') }
+    @{ Name = 'Только multidisorder 1,midsld'; Lines = @('--lua-desync=multidisorder:pos=1,midsld') },
+    @{ Name = 'Только multisplit 1'; Lines = @('--lua-desync=multisplit:pos=1') }
 )
 
 $probeHead = @(
@@ -269,6 +280,8 @@ $report.Add(('direct: ok={0}/{1} avg={2} tcp={3} jitter={4}' -f $directScore.Ok,
 
 $best = $null
 $bestScore = $null
+$baseline = $null
+$baselineScore = $null
 $index = 0
 
 foreach ($c in $candidates) {
@@ -322,9 +335,25 @@ foreach ($c in $candidates) {
     $report.Add(('candidate {0}: ok={1}/{2} avg={3} tcp={4} jitter={5} score={6} :: {7}' -f $c.Name, $s.Ok, $targetCount, $s.Avg, $s.TcpAvg, $s.Jitter, $s.Score, (($c.Lines) -join ' ')))
 
     Stop-OwnEngines
+    if ($index -eq 1) {
+        $baseline = $c
+        $baselineScore = $s
+    }
     if ($null -eq $bestScore -or $s.Score -gt $bestScore.Score) {
         $best = $c
         $bestScore = $s
+    }
+}
+
+# Один случайный всплеск задержки не должен менять стратегию: если базовая
+# открывает столько же сервисов и лучший вариант выигрывает меньше 2%,
+# оставляем базовую (меньше лишних перезапусков и непредсказуемости).
+$keptBaseline = $false
+if ($baseline -and $best -and $best.Name -ne $baseline.Name -and $baselineScore) {
+    if ($baselineScore.Ok -ge $bestScore.Ok -and $bestScore.Score -le ($baselineScore.Score * 1.02)) {
+        $best = $baseline
+        $bestScore = $baselineScore
+        $keptBaseline = $true
     }
 }
 
@@ -368,7 +397,7 @@ $compatLines = @(
 ) + $best.Lines
 [IO.File]::WriteAllLines($compatState, $compatLines, (New-Object Text.UTF8Encoding($false)))
 
-$report.Add(('RESULT: {0}; ok={1}/{2} avg={3} ms tcp={4} ms jitter={5} ms score={6}; config written' -f $best.Name, $bestScore.Ok, $targetCount, $bestScore.Avg, $bestScore.TcpAvg, $bestScore.Jitter, $bestScore.Score))
+$report.Add(('RESULT: {0}; ok={1}/{2} avg={3} ms tcp={4} ms jitter={5} ms score={6}; config written{7}' -f $best.Name, $bestScore.Ok, $targetCount, $bestScore.Avg, $bestScore.TcpAvg, $bestScore.Jitter, $bestScore.Score, $(if ($keptBaseline) { ' (baseline kept within 2%)' } else { '' })))
 [IO.File]::WriteAllLines($summary, $report, (New-Object Text.UTF8Encoding($true)))
 
 Write-Host ('  Выбрано: {0}' -f $best.Name)

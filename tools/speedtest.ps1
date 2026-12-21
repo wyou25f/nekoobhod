@@ -98,7 +98,7 @@ function To-Ms([string]$s) {
 }
 
 function Measure-Cold([string]$url) {
-    $raw = & $curl --ssl-no-revoke --noproxy '*' -s -o NUL `
+    $raw = & $curl -4 --ssl-no-revoke --noproxy '*' -s -o NUL `
         -w '%{http_code} %{time_namelookup} %{time_connect} %{time_appconnect} %{time_starttransfer} %{time_total}' `
         --connect-timeout 5 --max-time 10 $url 2>$null
     $p = ("$raw".Trim() -split '\s+')
@@ -117,7 +117,7 @@ function Measure-Warm([string]$url) {
     # Two transfers in one process: curl reuses the connection for the second.
     # PowerShell joins curl's stdout lines with spaces, so use a marker that is
     # also safe when everything ends up on one line.
-    $raw = & $curl --ssl-no-revoke --noproxy '*' -s -o NUL -o NUL `
+    $raw = & $curl -4 --ssl-no-revoke --noproxy '*' -s -o NUL -o NUL `
         -w 'W %{http_code} %{time_starttransfer} %{time_total}@@' `
         --connect-timeout 5 --max-time 10 $url $url 2>$null
     $chunks = @(("$raw" -split '@@') | Where-Object { $_.Trim() })
@@ -145,7 +145,9 @@ $urls = @(
 )
 
 function Replace-Repeats([string]$text, [int]$n) {
-    [regex]::Replace($text, 'repeats=\d+', ("repeats=$n"))
+    # Меняем повторы только у TLS-стратегии с google-sni (общие блоки и YouTube),
+    # не трогая MTProto, QUIC и STUN.
+    [regex]::Replace($text, '(fake:blob=fake_default_tls:tcp_md5:repeats=)\d+(:tls_mod=rnd,dupsid,sni=www\.google\.com)', ('${1}' + $n + '${2}'))
 }
 
 function Replace-Split([string]$text, [string]$mode) {
@@ -176,9 +178,9 @@ $rawCandidates = @(
     @{ name = 'repeats=1'; text = (Replace-Repeats $baseText 1) },
     @{ name = 'repeats=2'; text = (Replace-Repeats $baseText 2) },
     @{ name = 'repeats=3'; text = (Replace-Repeats $baseText 3) },
-    @{ name = 'ordered split'; text = (Replace-Split (Replace-Repeats $baseText 2) 'ordered') },
+    @{ name = 'multisplit'; text = (Replace-Split (Replace-Repeats $baseText 2) 'ordered') },
     @{ name = 'no split'; text = (Replace-Split (Replace-Repeats $baseText 2) 'nosplit') },
-    @{ name = 'split at 1'; text = (Replace-Split (Replace-Repeats $baseText 2) 'pos1') }
+    @{ name = 'disorder pos=1'; text = (Replace-Split (Replace-Repeats $baseText 2) 'pos1') }
 )
 
 $candidates = @()

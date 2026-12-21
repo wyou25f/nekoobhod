@@ -15,7 +15,8 @@
 YouTube, Discord и голос, Twitch, Telegram Web, Cloudflare, Google, GitHub,
 Wikipedia, AWS/Azure/GCP, TikTok, DeepSeek, Qwen, Hugging Face, Steam, Epic
 Games, Minecraft, **Modrinth**, **CurseForge**, Geode, Geometry Dash,
-**VirusTotal**, **Ficbook**, X, Instagram, Reddit, Spotify, Claude и др.
+**VirusTotal**, **Ficbook**, X, Instagram, Facebook, WhatsApp, Reddit, Spotify,
+Claude и др.
 
 > Это не VPN. NekoBход не меняет IP-адрес, не шифрует трафик и не обходит
 > блокировки на уровне аккаунта или страны. Он помогает только там, где
@@ -94,6 +95,16 @@ ZIP) — установка не нужна.
 - **Автофикс.** Расширен список защищённых сервисов, перед исключением домена
   проверяется покрытие через `coverage.ps1 -Domain ... -Quiet`, добавлена
   третья попытка замера; ложные исключения больше не попадают в журнал.
+  Добавлены Instagram, Facebook, WhatsApp и Wikipedia: для Meta при `NXDOMAIN`
+  от роутера адреса берутся через DoH и закрепляются в `hosts` (для WhatsApp
+  есть резервные Edge-адреса), для Wikipedia проверяются резервные адреса
+  Wikimedia, если основной теряет пакеты.
+- **Стабильный обход Cloudflare.** Из стратегий убран `tcp_seq=-10000`, который
+  на Ростелекоме оставлял только YouTube/Google и ломал Discord, X, CurseForge и
+  Cloudflare. Старые конфиги мигрируют автоматически
+  (`tools\migrate-config.ps1`), автоподбор и `strategy-test` проверяют
+  Cloudflare и не используют `tcp_seq`, а `speedtest` измеряет по IPv4 без
+  лишней задержки IPv6-фолбэка.
 - **Самостоятельный сайт.** Свои страницы `manual.html`, `sdk-manual.html`,
   `third-party.html`, `license.html`, загрузки в `docs\download\`
   (`NekoBhod-Setup.exe`, `nekobhod.zip`) и манифест `docs\version.json`;

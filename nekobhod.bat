@@ -1352,6 +1352,8 @@ if not exist "%CONF%" (
   echo   ОШИБКА: не найден config\nekobhod.conf.
   exit /b 2
 )
+findstr /C:"tcp_seq=-10000" "%CONF%" >nul 2>&1
+if not errorlevel 1 if exist "%ROOT%tools\migrate-config.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\migrate-config.ps1"
 rem Автообновление списков: не чаще раза в 7 дней, тихо и без задержки запуска.
 if exist "%NKB%" "%NKB%" autolists >nul 2>&1
 if not exist "%NKB%" if exist "%ROOT%tools\update-lists.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update-lists.ps1" -Auto >nul 2>&1
