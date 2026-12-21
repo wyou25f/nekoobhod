@@ -10,8 +10,8 @@ using System.Text;
 [assembly: AssemblyDescription("NekoBhod SDK — консоль тонкой настройки и язык NekoScript")]
 [assembly: AssemblyProduct("NekoBhod SDK")]
 [assembly: AssemblyCompany("NekoBhod")]
-[assembly: AssemblyVersion("2.9.0.0")]
-[assembly: AssemblyFileVersion("2.9.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyFileVersion("3.0.0.0")]
 
 static class Program
 {
@@ -77,7 +77,7 @@ static class Program
         Console.WriteLine("  NekoSDK.exe --no-elevate          запустить без запроса UAC (часть команд недоступна)");
         Console.WriteLine("  NekoSDK.exe --help                эта справка");
         Console.WriteLine();
-        Console.WriteLine("  Внутри консоли: help, help{language}, help{команда}. Руководство: docs\\sdk.md");
+        Console.WriteLine("  Внутри консоли: help, help{language}, help{команда}; стрелки — история, Tab — подсказка. Руководство: docs\\sdk.md");
         Console.WriteLine();
     }
 

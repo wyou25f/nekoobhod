@@ -45,7 +45,7 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <div class="eyebrow"><span class="dot"></span> Версия 2.9 · NekoScript и NekoSDK.exe</div>
+          <div class="eyebrow"><span class="dot"></span> Версия 3.0 · стрелочное меню, честный пинг и покрытие сайтов</div>
           <h1>Обход DPI для Windows, который <span class="accent">просто работает</span></h1>
           <p class="lead">
             NekoBход — бесплатная программа на базе <strong>zapret2 / winws2</strong> и драйвера
@@ -53,11 +53,11 @@
             Discord, Twitch, Telegram Web, облака, нейросети и игры снова открываются.
           </p>
           <div class="btn-row">
-            <a class="btn btn-primary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/NekoBhod-Setup.exe">
+            <a class="btn btn-primary btn-lg" href="download/NekoBhod-Setup.exe">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
-              Скачать установщик
+              Скачать установщик 3.0
             </a>
-            <a class="btn btn-secondary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/nekobhod.zip">
+            <a class="btn btn-secondary btn-lg" href="download/nekobhod.zip">
               Портативный ZIP
             </a>
           </div>
@@ -84,6 +84,7 @@
 
 <span class="t-purple">[1]</span> Запустить обход      <span class="t-purple">[S]</span> Скорость и стратегии
 <span class="t-purple">[2]</span> Остановить обход     <span class="t-purple">[G]</span> Игры: профиль и пинг
+<span class="t-purple">[4]</span> Пинг (TCP RTT)       <span class="t-purple">[C]</span> Покрытие сайтов
 <span class="t-purple">[N]</span> SDK-консоль: NekoScript
 <span class="t-purple">[F]</span> Автофикс             <span class="t-purple">[T]</span> Telegram
 
@@ -119,16 +120,18 @@
             </div>
             <h3>Работает из коробки</h3>
             <p>Автоподбор стратегии под вашего провайдера при первом запуске за 1–3 минуты.
-              Дальше старт почти мгновенный, настройки сохраняются.</p>
+              Дальше старт почти мгновенный. Меню — на стрелках в духе Windows Terminal, а при запуске
+              программа сама проверяет новую версию и спрашивает «Скачать? да/нет».</p>
           </article>
 
           <article class="card">
             <div class="icon-badge">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>
             </div>
-            <h3>12 профилей обхода</h3>
+            <h3>12 профилей и покрытие сайтов</h3>
             <p>YouTube и Discord первыми, затем общий TLS/HTTP/QUIC, Telegram MTProto, голос Discord,
-              игры, облака и нейросети. Игровой UDP не затрагивается.</p>
+              игры, облака и нейросети. Пункт <code>[C]</code> покажет, входит ли сайт в списки, и допишет
+              пробелы в автосписок. Игровой UDP не затрагивается.</p>
           </article>
 
           <article class="card">
@@ -137,7 +140,8 @@
             </div>
             <h3>Умные списки</h3>
             <p>Автообновление из Cloudflare, Telegram, Google, CloudFront, Fastly и FlowSeal с проверкой
-              SHA-256. Незнакомый домен, не открывшийся трижды, движок запоминает сам.</p>
+              SHA-256. Незнакомый домен, не открывшийся трижды, движок запоминает сам, а <code>[C]</code>
+              проверяет покрытие популярных сервисов и дописывает пробелы в <code>hostlist-auto.txt</code>.</p>
           </article>
 
           <article class="card">
@@ -145,8 +149,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V9m5 9V5m5 13v-7m5 7V7"/></svg>
             </div>
             <h3>Скорость и честные цифры</h3>
-            <p>Замер handshake и warm, перебор стратегий по TCP + TLS + TTFB, этапы DNS → TCP → TLS
-              с вердиктом, где именно тормозит. Лишнее не выбирается.</p>
+            <p>Честный TCP RTT-пинг вместо ICMP, замер handshake и warm (три холодные и две тёплые попытки,
+              порог 8%), перебор по 11 сервисам с TCP + TLS + TTFB + jitter и этапы DNS → TCP → TLS
+              с медианами и IPv4/IPv6. Лишнее не выбирается.</p>
           </article>
 
           <article class="card">
@@ -164,7 +169,8 @@
             </div>
             <h3>SDK и язык NekoScript</h3>
             <p>Отдельный <code>NekoSDK.exe</code> с иконкой «ящик с котиком»: команды
-              <code>команда{аргумент}</code>, переменные, ветвления, циклы, макросы и скрипты <code>.nkb</code>.</p>
+              <code>команда{аргумент}</code>, переменные, ветвления, циклы, макросы и скрипты <code>.nkb</code>.
+              Ввод как в современном терминале: стрелки, история, Tab-подсказки, плюс <code>update</code> и <code>coverage</code>.</p>
           </article>
         </div>
       </div>
@@ -204,6 +210,7 @@
           <span class="chip">Instagram</span>
           <span class="chip">Reddit</span>
           <span class="chip">Spotify</span>
+          <span class="chip">Claude</span>
           <span class="chip">Faceit</span>
           <span class="chip">Radmin VPN</span>
         </div>
@@ -255,10 +262,12 @@
             <li>Переменные <code>set{имя=значение}</code> и <code>$имя</code>.</li>
             <li>Ветвление <code>if / elseif / else / end</code> и циклы <code>repeat{N} / end</code>.</li>
             <li>Стандартный ответ: <code>command successfully applied</code> или ошибка с причиной.</li>
+            <li>Строка ввода с историей и Tab-подсказками; команды <code>update{check|apply|tg}</code>
+              и <code>coverage{check|fix|домен}</code>.</li>
           </ul>
           <div class="btn-row">
             <a class="btn btn-primary" href="sdk.html">Подробнее о NekoScript</a>
-            <a class="btn btn-ghost" href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Полное руководство →</a>
+            <a class="btn btn-ghost" href="sdk-manual.html">Полное руководство →</a>
           </div>
         </div>
         <div>
@@ -335,7 +344,7 @@ end</code></pre>
             <p>Установщик со всеми компонентами или портативный архив — выбирайте, что удобнее.</p>
           </div>
           <div class="btn-row">
-            <a class="btn btn-primary btn-lg" href="download.html">Скачать NekoBход 2.9</a>
+            <a class="btn btn-primary btn-lg" href="download.html">Скачать NekoBход 3.0</a>
             <a class="btn btn-secondary btn-lg" href="docs.html">Открыть документацию</a>
           </div>
         </div>
@@ -365,14 +374,14 @@ end</code></pre>
           </ul>
         </div>
         <div>
-          <h3>Проект</h3>
+                    <h3>Проект</h3>
           <ul>
             <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+            <li><a href="versions.html">Релизы и версии</a></li>
+            <li><a href="manual.html">Полное руководство</a></li>
+            <li><a href="sdk-manual.html">Руководство SDK</a></li>
+            <li><a href="third-party.html">Сторонние компоненты</a></li>
+            <li><a href="license.html">Лицензия MIT</a></li>
           </ul>
         </div>
       </div>

@@ -7,11 +7,15 @@
 # TCP — это физический минимум (RTT до сервера), всё остальное — работа
 # сервера и CDN. Скрипт ничего не меняет, только меряет, чтобы было видно,
 # поможет ли обход, смена IP или тут вообще виноват сервер.
+#
+# Каждая цель меряется 3 раза, в таблице — медиана. «Итог» = TCP + TLS + TTFB
+# (без DNS): это время до первого байта после того, как адрес уже известен.
+# Если IPv6 не отвечает, используется IPv4; поддержаны оба семейства.
 
 $ErrorActionPreference = 'Stop'
 $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
 
-if (-not (Test-Path $curl)) {
+if (-not (Test-Path -LiteralPath $curl)) {
     Write-Host '  Не найден curl.exe — нужен Windows 10/11 или обновлённый Win7.'
     exit 2
 }
@@ -51,102 +55,154 @@ $targets = if ($Set -eq 'games') {
     )
 }
 
+function Get-Median([double[]]$values) {
+    $ok = @($values | Where-Object { $_ -ge 0 } | Sort-Object)
+    if ($ok.Count -eq 0) { return -1 }
+    return [int][math]::Round($ok[[int][math]::Floor($ok.Count / 2)])
+}
+
+function Get-IpFamily([string]$ip) {
+    if (-not $ip) { return '-' }
+    if ($ip -match ':') { return 'IPv6' }
+    if ($ip -match '^\d{1,3}(\.\d{1,3}){3}$') { return 'IPv4' }
+    return '-'
+}
+
+$fmt = '%{http_code}|%{time_namelookup}|%{time_connect}|%{time_appconnect}|%{time_starttransfer}|%{time_total}|%{remote_ip}'
+$ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+
+function Invoke-CurlProbe([string]$url, [string]$familyFlag) {
+    $cargs = @('--ssl-no-revoke', '--noproxy', '*', '-s', '-o', 'NUL', '-A', $ua,
+        '--connect-timeout', '6', '--max-time', '15', '-w', $fmt)
+    if ($familyFlag) { $cargs = @($familyFlag) + $cargs }
+    $cargs += $url
+    $raw = ''
+    try { $raw = (& $curl @cargs 2>$null) -join '' } catch { $raw = '' }
+    $p = $raw -split '\|'
+    if ($p.Count -lt 7) { return $null }
+    $code = $p[0].Trim()
+    if ($code -notmatch '^[1-5]\d\d$') { return $null }
+    $dns = [double]$p[1]
+    $conn = [double]$p[2]
+    $app = [double]$p[3]
+    $st = [double]$p[4]
+    $tot = [double]$p[5]
+    $ip = $p[6].Trim()
+    $tcp = [math]::Max(0.0, $conn - $dns)
+    $tls = if ($app -gt 0) { [math]::Max(0.0, $app - $conn) } else { 0.0 }
+    $ttfb = if ($app -gt 0) { [math]::Max(0.0, $st - $app) } else { [math]::Max(0.0, $st - $conn) }
+    return [pscustomobject]@{
+        Dns  = [int][math]::Round($dns * 1000)
+        Tcp  = [int][math]::Round($tcp * 1000)
+        Tls  = [int][math]::Round($tls * 1000)
+        Ttfb = [int][math]::Round($ttfb * 1000)
+        Total = [int][math]::Round(($tcp + $tls + $ttfb) * 1000)
+        Code = $code
+        Ip   = $ip
+    }
+}
+
+# Одна попытка: сначала как выбирает curl (может быть IPv6), при неудаче
+# явно IPv4, затем IPv6. Так видно семейство и не теряется IPv6-only.
+function Measure-Target([string]$url) {
+    $attempts = New-Object System.Collections.Generic.List[object]
+    for ($i = 0; $i -lt 3; $i++) {
+        $m = Invoke-CurlProbe $url ''
+        if (-not $m) { $m = Invoke-CurlProbe $url '-4' }
+        if (-not $m) { $m = Invoke-CurlProbe $url '-6' }
+        if ($m) { $attempts.Add($m) }
+        if ($i -lt 2) { Start-Sleep -Milliseconds 120 }
+    }
+    return $attempts
+}
+
 Write-Host ''
 if ($Set -eq 'games') {
     Write-Host '  Замер пинга до игровых сервисов'
 } else {
     Write-Host '  Замер пинга до ключевых сервисов'
 }
-Write-Host '  DNS -> TCP -> TLS -> ответ сервера. TCP — это RTT, остальное — сервер.'
+Write-Host '  3 попытки на сервис, в таблице медиана. DNS показан отдельно и не входит в «Итог».'
+Write-Host '  Итог = TCP (RTT) + TLS + TTFB — время до первого байта после поиска адреса.'
 Write-Host ''
 
-$fmt = '%{time_namelookup}|%{time_connect}|%{time_appconnect}|%{time_starttransfer}|%{http_code}|%{remote_ip}'
 $rows = @()
-
 foreach ($t in $targets) {
-    $raw = ''
-    try {
-        $raw = (& $curl --ssl-no-revoke --noproxy '*' -s -o NUL -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' `
-            --connect-timeout 6 --max-time 15 -w $fmt $t.u 2>$null) -join ''
-    } catch {
-        $raw = ''
-    }
-    $parts = $raw -split '\|'
-    if ($parts.Count -lt 6) {
-        $rows += [pscustomobject]@{ Name = $t.n; Dns = -1; Tcp = -1; Tls = -1; Ttfb = -1; Code = '000'; Ip = '' }
+    $samples = @(Measure-Target $t.u)
+    if ($samples.Count -eq 0) {
+        $rows += [pscustomobject]@{ Name = $t.n; Family = '-'; Dns = -1; Tcp = -1; Tls = -1; Ttfb = -1; Total = -1; Code = '000'; Ip = ''; Ok = $false; Attempts = 0 }
         continue
     }
-    $dns = [double]$parts[0]
-    $tcp = [double]$parts[1]
-    $tls = [double]$parts[2]
-    $ttfb = [double]$parts[3]
-    $code = $parts[4]
-    $ip = $parts[5]
+    $dns = Get-Median ([double[]]@($samples | ForEach-Object { $_.Dns }))
+    $tcp = Get-Median ([double[]]@($samples | ForEach-Object { $_.Tcp }))
+    $tls = Get-Median ([double[]]@($samples | ForEach-Object { $_.Tls }))
+    $ttfb = Get-Median ([double[]]@($samples | ForEach-Object { $_.Ttfb }))
+    # Итог считаем из медиан этапов: он не зависит от DNS.
+    $total = [math]::Max(0, $tcp + $tls + $ttfb)
+    $last = $samples[$samples.Count - 1]
     $rows += [pscustomobject]@{
-        Name = $t.n
-        Dns  = [int][math]::Round($dns * 1000)
-        Tcp  = [int][math]::Round($tcp * 1000)
-        Tls  = [int][math]::Round(($tls - $tcp) * 1000)
-        Ttfb = [int][math]::Round(($ttfb - $tls) * 1000)
-        Code = $code
-        Ip   = $ip
+        Name = $t.n; Family = (Get-IpFamily $last.Ip); Dns = $dns; Tcp = $tcp; Tls = $tls; Ttfb = $ttfb
+        Total = $total; Code = $last.Code; Ip = $last.Ip; Ok = $true; Attempts = $samples.Count
     }
 }
 
-Write-Host ('  {0,-16} {1,6} {2,6} {3,6} {4,7}  {5}' -f 'Сервис', 'DNS', 'TCP', 'TLS', 'TTFB', 'Итог')
-Write-Host ('  {0,-16} {1,6} {2,6} {3,6} {4,7}  {5}' -f '----------------', '-----', '-----', '-----', '------', '----------')
+Write-Host ('  {0,-16} {1,-4} {2,5} {3,5} {4,5} {5,6} {6,6}  {7}' -f 'Сервис', 'Сеть', 'DNS', 'TCP', 'TLS', 'TTFB', 'Итог', 'Оценка')
+Write-Host ('  {0,-16} {1,-4} {2,5} {3,5} {4,5} {5,6} {6,6}  {7}' -f '----------------', '----', '-----', '-----', '-----', '------', '------', '----------------')
 
 $slowest = $null
+$fastest = $null
 foreach ($r in $rows) {
-    if ($r.Tcp -lt 0 -or $r.Code -eq '000') {
-        Write-Host ('  {0,-16} {1,6} {2,6} {3,6} {4,7}  BLOCK' -f $r.Name, '-', '-', '-', '-')
+    if (-not $r.Ok) {
+        Write-Host ('  {0,-16} {1,-4} {2,5} {3,5} {4,5} {5,6} {6,6}  {7}' -f $r.Name, '-', '-', '-', '-', '-', '-', 'BLOCK (нет связи)')
         continue
     }
-    $total = $r.Dns + $r.Tcp + $r.Tls + $r.Ttfb
-    $verdict = 'ok'
-    if ($r.Ttfb -gt 300) { $verdict = 'сервер' }
-    elseif ($r.Tls -gt 150) { $verdict = 'далеко' }
-    elseif ($r.Tcp -gt 150) { $verdict = 'маршрут' }
-    Write-Host ('  {0,-16} {1,6} {2,6} {3,6} {4,7}  {5} ({6} ms)' -f $r.Name, $r.Dns, $r.Tcp, $r.Tls, $r.Ttfb, $verdict, $total)
-    if (-not $slowest -or $total -gt $slowest.Total) {
-        $slowest = [pscustomobject]@{ Name = $r.Name; Total = $total; Row = $r }
-    }
+    $verdict = 'норм'
+    if ($r.Tcp -gt 250) { $verdict = 'далёкий маршрут' }
+    elseif ($r.Tls -gt 250 -and $r.Tcp -le 150) { $verdict = 'TLS тормозит (DPI?)' }
+    elseif ($r.Tls -gt 250) { $verdict = 'TLS далеко' }
+    elseif ($r.Ttfb -gt 800) { $verdict = 'сервер тормозит' }
+    elseif ($r.Total -gt 1200) { $verdict = 'медленно' }
+    elseif ($r.Total -le 350) { $verdict = 'быстро' }
+    Write-Host ('  {0,-16} {1,-4} {2,5} {3,5} {4,5} {5,6} {6,6}  {7}' -f $r.Name, $r.Family, $r.Dns, $r.Tcp, $r.Tls, $r.Ttfb, $r.Total, $verdict)
+    if (-not $slowest -or $r.Total -gt $slowest.Total) { $slowest = $r }
+    if (-not $fastest -or $r.Total -lt $fastest.Total) { $fastest = $r }
 }
 
 Write-Host ''
-$blocked = @($rows | Where-Object { $_.Code -eq '000' })
-$tcpOk = @($rows | Where-Object { $_.Tcp -ge 0 })
+$blocked = @($rows | Where-Object { -not $_.Ok })
+$tcpOk = @($rows | Where-Object { $_.Ok -and $_.Tcp -ge 0 })
 if ($tcpOk.Count -gt 0) {
     $minTcp = ($tcpOk | Measure-Object -Property Tcp -Minimum).Minimum
     $maxTcp = ($tcpOk | Measure-Object -Property Tcp -Maximum).Maximum
     Write-Host ('  TCP (RTT) от {0} до {1} мс — это физика канала, ниже не прыгнуть.' -f $minTcp, $maxTcp)
+    $families = @($tcpOk | ForEach-Object { $_.Family } | Select-Object -Unique)
+    Write-Host ('  Использовано семейство адресов: ' + ($families -join ', '))
 }
 if ($blocked.Count -gt 0) {
     Write-Host ('  Не подключаются: ' + (($blocked | ForEach-Object { $_.Name }) -join ', '))
     if ($Set -eq 'key') {
-        Write-Host '  Если это Telegram (web.telegram.org) — так и должно быть, он блокируется по IP.'
-        Write-Host '  Для остальных проверьте, запущен ли обход: пункт [1].'
+        Write-Host '  Если это Telegram Web — так и должно быть, он блокируется по IP.'
+        Write-Host '  Для остальных проверьте, запущен ли обход ([1]), и покрытие сайта ([C]).'
     } else {
-        Write-Host '  Игровые сервисы обычно не блокируются: проверьте обход [1] и DNS.'
+        Write-Host '  Игровые сервисы обычно не блокируются: проверьте обход [1], покрытие [G] и DNS.'
     }
 }
-if ($slowest) {
-    Write-Host ('  Дольше всех открывается {0}: {1} мс.' -f $slowest.Name, $slowest.Total)
-    if ($slowest.Row.Ttfb -gt 300) {
+if ($slowest -and $fastest) {
+    Write-Host ('  Быстрее всех: {0} ({1} мс). Дольше всех: {2} ({3} мс, без DNS).' -f $fastest.Name, $fastest.Total, $slowest.Name, $slowest.Total)
+    if ($slowest.Tcp -gt 250) {
+        Write-Host '  Основная доля — маршрут: до сервера далеко по сети. Повторные запросы (keep-alive) быстрее.'
+    } elseif ($slowest.Tls -gt 250) {
+        Write-Host '  Основная доля — TLS-рукопожатие, а TCP невелик: возможен DPI-тормоз или далёкий CDN.'
+        Write-Host '  Проверьте покрытие [C] и перебор стратегий [S] -> [2]; для Cloudflare помогает [D]/[G] -> [5].'
+    } elseif ($slowest.Ttfb -gt 800) {
         Write-Host '  Основная доля — ответ сервера (TTFB). Это не сеть и не DPI:'
         Write-Host '  обход и смена IP тут не помогут, сервер сам так отвечает.'
-    } elseif ($slowest.Row.Tls -gt 150) {
-        Write-Host '  Основная доля — TLS-рукопожатие: сервер/CDN далеко.'
-        if ($Set -eq 'games') {
-            Write-Host '  Для Cloudflare/Faceit/Radmin помогает [G] -> [5] (быстрые IP), для CDN — ничего.'
-        } else {
-            Write-Host '  Для Cloudflare/GitHub/Reddit помогает [D] или [G] -> [5] (быстрые IP), для CDN — ничего.'
-        }
-    } elseif ($slowest.Row.Tcp -gt 150) {
-        Write-Host '  Основная доля — сам маршрут: до сервера далеко по сети.'
-        Write-Host '  Повторные запросы (keep-alive) будут заметно быстрее первого.'
     } else {
         Write-Host '  Всё в пределах нормы для вашего канала.'
+    }
+    $dpiSuspect = @($tcpOk | Where-Object { $_.Tls -gt 250 -and $_.Tcp -le 150 })
+    if ($dpiSuspect.Count -gt 0) {
+        Write-Host ('  Подозрение на DPI-задержку TLS: ' + (($dpiSuspect | ForEach-Object { $_.Name }) -join ', ') + ' — попробуйте [S] -> [2] или [F].')
     }
 }
 Write-Host ''

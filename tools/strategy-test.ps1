@@ -124,28 +124,74 @@ function Median([int[]]$values) {
     return [int][math]::Round(($ok[$mid - 1] + $ok[$mid]) / 2)
 }
 
-function Measure-Targets {
-    $result = [ordered]@{}
-    $fails = 0
-    foreach ($t in $targets) {
-        # Три подряд недоступных сервиса — стратегия заведомо мертва, не тратим время.
-        if ($fails -ge 3) { $result[$t.Name] = -1; continue }
-        $warm = Measure-Tls $t.Host   # прогрев: DNS + TCP + TLS
-        if ($warm -lt 0) { $result[$t.Name] = -1; $fails++; continue }
-        $samples = @($warm)
-        for ($i = 0; $i -lt 2; $i++) { $samples += (Measure-Tls $t.Host) }
-        $result[$t.Name] = Median $samples
-        if ($result[$t.Name] -lt 0) { $fails++ } else { $fails = 0 }
+function Measure-Tcp([string]$hostName) {
+    # Чистый TCP RTT (медиана из 2 подключений к 443) — физика маршрута.
+    $samples = @()
+    for ($i = 0; $i -lt 2; $i++) {
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $c = New-Object Net.Sockets.TcpClient
+        try {
+            $iar = $c.BeginConnect($hostName, 443, $null, $null)
+            if ($iar.AsyncWaitHandle.WaitOne(2000)) {
+                $c.EndConnect($iar)
+                $sw.Stop()
+                $samples += [int]$sw.ElapsedMilliseconds
+            }
+        } catch { } finally { try { $c.Close() } catch { } }
     }
-    return $result
+    if ($samples.Count -eq 0) { return -1 }
+    return (Median ([int[]]$samples))
 }
 
-function Score([System.Collections.Specialized.OrderedDictionary]$m) {
-    $ok = @($m.Keys | Where-Object { $m[$_] -ge 0 })
-    $sum = 0
-    foreach ($k in $ok) { $sum += $m[$k] }
-    $avg = if ($ok.Count -gt 0) { [int][math]::Round($sum / $ok.Count) } else { 9999 }
-    return [pscustomobject]@{ Ok = $ok.Count; Avg = $avg; Score = ($ok.Count * 1000 - $avg) }
+function Measure-Targets {
+    $ttfbMap = [ordered]@{}
+    $tcpMap = [ordered]@{}
+    $jitterMap = [ordered]@{}
+    $fails = 0
+    foreach ($t in $targets) {
+        # Четыре подряд недоступных сервиса — стратегия заведомо мертва, не тратим время.
+        if ($fails -ge 4) { $ttfbMap[$t.Name] = -1; $tcpMap[$t.Name] = -1; $jitterMap[$t.Name] = -1; continue }
+        $warm = Measure-Tls $t.Host   # прогрев: DNS + TCP + TLS
+        if ($warm -lt 0) { $warm = Measure-Tls $t.Host }
+        if ($warm -lt 0) {
+            $ttfbMap[$t.Name] = -1; $tcpMap[$t.Name] = -1; $jitterMap[$t.Name] = 0
+            $fails++; continue
+        }
+        $samples = @($warm)
+        for ($i = 0; $i -lt 2; $i++) {
+            $v = Measure-Tls $t.Host
+            if ($v -ge 0) { $samples += $v }
+        }
+        $med = Median ([int[]]$samples)
+        $ttfbMap[$t.Name] = $med
+        $tcpMap[$t.Name] = Measure-Tcp $t.Host
+        $okS = @($samples | Where-Object { $_ -ge 0 } | Sort-Object)
+        $jitterMap[$t.Name] = if ($okS.Count -ge 2) { [int]($okS[$okS.Count - 1] - $okS[0]) } else { 0 }
+        if ($med -lt 0) { $fails++ } else { $fails = 0 }
+    }
+    return @{ Ttfb = $ttfbMap; Tcp = $tcpMap; Jitter = $jitterMap }
+}
+
+function Score($m) {
+    $ttfb = $m.Ttfb; $tcp = $m.Tcp; $jit = $m.Jitter
+    $ok = @($ttfb.Keys | Where-Object { $ttfb[$_] -ge 0 })
+    if ($ok.Count -eq 0) {
+        return [pscustomobject]@{ Ok = 0; Avg = 9999; TcpAvg = 9999; Jitter = 9999; Score = -99999 }
+    }
+    $sum = 0; $tcpSum = 0; $tcpCount = 0; $jitSum = 0
+    foreach ($k in $ok) {
+        $sum += $ttfb[$k]
+        if ($tcp[$k] -ge 0) { $tcpSum += $tcp[$k]; $tcpCount++ }
+        if ($jit[$k] -ge 0) { $jitSum += $jit[$k] }
+    }
+    $avg = [int][math]::Round($sum / $ok.Count)
+    $tcpAvg = if ($tcpCount -gt 0) { [int][math]::Round($tcpSum / $tcpCount) } else { 999 }
+    $jitAvg = [int][math]::Round($jitSum / $ok.Count)
+    $overhead = [math]::Max(0, $avg - $tcpAvg)
+    # Доступность важнее всего (1000 за сервис), затем средний TTFB,
+    # небольшие штрафы за TLS/TTFB-надбавку сверх TCP и за разброс замеров.
+    $score = ($ok.Count * 1000) - $avg - [int]($overhead * 0.25) - [int]($jitAvg * 0.5)
+    return [pscustomobject]@{ Ok = $ok.Count; Avg = $avg; TcpAvg = $tcpAvg; Jitter = $jitAvg; Score = [int]$score }
 }
 
 $targets = @(
@@ -155,8 +201,14 @@ $targets = @(
     @{ Name = 'X';         Host = 'x.com' },
     @{ Name = 'Twitch';    Host = 'www.twitch.tv' },
     @{ Name = 'GitHub';    Host = 'github.com' },
-    @{ Name = 'Steam';     Host = 'store.steampowered.com' }
+    @{ Name = 'Steam';     Host = 'store.steampowered.com' },
+    @{ Name = 'Reddit';    Host = 'www.reddit.com' },
+    @{ Name = 'Cloudflare'; Host = 'www.cloudflare.com' },
+    @{ Name = 'Google';    Host = 'www.google.com' },
+    @{ Name = 'Wikipedia'; Host = 'www.wikipedia.org' }
 )
+$targetCount = $targets.Count
+$minOk = [int][math]::Max(4, [math]::Ceiling($targetCount / 2))
 $fakeSeq = '--lua-desync=fake:blob=fake_default_tls:tcp_md5:tcp_seq=-10000:repeats=2:tls_mod=rnd,dupsid,sni=www.google.com'
 $fakePlain = '--lua-desync=fake:blob=fake_default_tls:repeats=2:tls_mod=rnd,dupsid,sni=www.google.com'
 $fakeAuto1 = '--lua-desync=fake:blob=zero4:tcp_seq=-10000:tcp_ack=-66000:repeats=11'
@@ -201,18 +253,19 @@ $probeErr = Join-Path $logs 'strategy-probe.err.log'
 
 Write-Host ''
 Write-Host '  Перебор стратегий по цифрам'
-Write-Host '  Меряю нативный TCP + TLS + первый байт до 7 сервисов.'
+Write-Host ('  Меряю TCP RTT + нативный TLS + первый байт до {0} сервисов.' -f $targetCount)
 Write-Host ''
 
 Stop-OwnEngines
 Write-Host '  Прямое соединение без обхода (для сравнения):'
 $direct = Measure-Targets
 $directScore = Score $direct
-foreach ($k in $direct.Keys) {
-    $v = if ($direct[$k] -ge 0) { "$($direct[$k]) мс" } else { 'нет' }
-    Write-Host ('    {0,-10} {1}' -f $k, $v)
+foreach ($k in $direct.Ttfb.Keys) {
+    $v = if ($direct.Ttfb[$k] -ge 0) { "$($direct.Ttfb[$k]) мс" } else { 'нет' }
+    $tv = if ($direct.Tcp[$k] -ge 0) { "TCP $($direct.Tcp[$k]) мс" } else { 'TCP нет' }
+    Write-Host ('    {0,-10} {1,-8} {2}' -f $k, $v, $tv)
 }
-$report.Add(('direct: ok={0} avg={1}' -f $directScore.Ok, $directScore.Avg))
+$report.Add(('direct: ok={0}/{1} avg={2} tcp={3} jitter={4}' -f $directScore.Ok, $targetCount, $directScore.Avg, $directScore.TcpAvg, $directScore.Jitter))
 
 $best = $null
 $bestScore = $null
@@ -260,12 +313,13 @@ foreach ($c in $candidates) {
 
     $m = Measure-Targets
     $s = Score $m
-    foreach ($k in $m.Keys) {
-        $v = if ($m[$k] -ge 0) { "$($m[$k]) мс" } else { 'нет' }
-        Write-Host ('      {0,-10} {1}' -f $k, $v)
+    foreach ($k in $m.Ttfb.Keys) {
+        $v = if ($m.Ttfb[$k] -ge 0) { "$($m.Ttfb[$k]) мс" } else { 'нет' }
+        $tv = if ($m.Tcp[$k] -ge 0) { "TCP $($m.Tcp[$k]) мс" } else { 'TCP нет' }
+        Write-Host ('      {0,-10} {1,-8} {2,-12} разброс {3} мс' -f $k, $v, $tv, $m.Jitter[$k])
     }
-    Write-Host ('      итог: {0}/7 сервисов, средний TTFB {1} мс' -f $s.Ok, $s.Avg)
-    $report.Add(('candidate {0}: ok={1} avg={2} score={3} :: {4}' -f $c.Name, $s.Ok, $s.Avg, $s.Score, (($c.Lines) -join ' ')))
+    Write-Host ('      итог: {0}/{1} сервисов, средний TTFB {2} мс, TCP {3} мс, разброс {4} мс, счёт {5}' -f $s.Ok, $targetCount, $s.Avg, $s.TcpAvg, $s.Jitter, $s.Score)
+    $report.Add(('candidate {0}: ok={1}/{2} avg={3} tcp={4} jitter={5} score={6} :: {7}' -f $c.Name, $s.Ok, $targetCount, $s.Avg, $s.TcpAvg, $s.Jitter, $s.Score, (($c.Lines) -join ' ')))
 
     Stop-OwnEngines
     if ($null -eq $bestScore -or $s.Score -gt $bestScore.Score) {
@@ -278,8 +332,8 @@ Stop-OwnEngines
 Remove-Item $probeConf, $probeOut, $probeErr -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
-if ($null -eq $best -or $bestScore.Ok -lt 4) {
-    Write-Host '  Ни одна стратегия не открыла хотя бы 4 сервиса.'
+if ($null -eq $best -or $bestScore.Ok -lt $minOk) {
+    Write-Host ('  Ни одна стратегия не открыла хотя бы {0} сервисов.' -f $minOk)
     Write-Host '  Конфиг не изменён. Проверьте [P] и журнал logs\strategy.log.'
     $report.Add('RESULT: no working strategy; config unchanged')
     [IO.File]::WriteAllLines($summary, $report, (New-Object Text.UTF8Encoding($true)))
@@ -296,8 +350,11 @@ if (Test-Path $conf) { Copy-Item -LiteralPath $conf -Destination "$conf.bak" -Fo
 $stateLines = @(
     ('date=' + $stamp),
     ('candidate=' + $best.Name),
-    ('services=' + $bestScore.Ok + '/7'),
+    ('services=' + $bestScore.Ok + '/' + $targetCount),
     ('avg_ttfb=' + $bestScore.Avg),
+    ('avg_tcp=' + $bestScore.TcpAvg),
+    ('jitter=' + $bestScore.Jitter),
+    ('score=' + $bestScore.Score),
     ('direct_avg=' + $directScore.Avg),
     'strategy='
 ) + $best.Lines
@@ -311,11 +368,11 @@ $compatLines = @(
 ) + $best.Lines
 [IO.File]::WriteAllLines($compatState, $compatLines, (New-Object Text.UTF8Encoding($false)))
 
-$report.Add(('RESULT: {0}; ok={1}/7 avg={2} ms; config written' -f $best.Name, $bestScore.Ok, $bestScore.Avg))
+$report.Add(('RESULT: {0}; ok={1}/{2} avg={3} ms tcp={4} ms jitter={5} ms score={6}; config written' -f $best.Name, $bestScore.Ok, $targetCount, $bestScore.Avg, $bestScore.TcpAvg, $bestScore.Jitter, $bestScore.Score))
 [IO.File]::WriteAllLines($summary, $report, (New-Object Text.UTF8Encoding($true)))
 
 Write-Host ('  Выбрано: {0}' -f $best.Name)
-Write-Host ('  Открывается {0}/7 сервисов, средний TTFB {1} мс (напрямую было {2} мс).' -f $bestScore.Ok, $bestScore.Avg, $directScore.Avg)
+Write-Host ('  Открывается {0}/{1} сервисов, средний TTFB {2} мс, TCP {3} мс (напрямую TTFB {4} мс).' -f $bestScore.Ok, $targetCount, $bestScore.Avg, $bestScore.TcpAvg, $directScore.Avg)
 Write-Host '  Конфиг обновлён: config\nekobhod.conf'
 Write-Host '  Журнал: logs\strategy.log'
 exit 0

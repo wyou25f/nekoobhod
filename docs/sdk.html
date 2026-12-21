@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SDK и язык NekoScript — NekoBход</title>
-  <meta name="description" content="NekoBhod SDK и язык NekoScript: команды команда{аргумент}, комментарии \"(...)\", переменные, ветвления, циклы, макросы, скрипты .nkb, стандартные ответы и NekoSDK.exe.">
+  <meta name="description" content="NekoBhod SDK 3.0 и язык NekoScript: команды команда{аргумент}, переменные, ветвления, циклы, макросы, скрипты .nkb, стрелки/история/Tab, команды update и coverage, NekoSDK.exe.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SDK и язык NekoScript — NekoBход">
-  <meta property="og:description" content="Программируемый псевдоязык NekoBhod SDK: переменные, ветвления, циклы, макросы и скрипты .nkb.">
+  <meta property="og:description" content="Программируемый псевдоязык NekoBhod SDK 3.0: переменные, ветвления, циклы, макросы, скрипты .nkb, современный ввод, update и coverage.">
   <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/nekobhod-sdk.ico" sizes="any">
@@ -48,7 +48,9 @@
         <h1>NekoBhod SDK и язык NekoScript</h1>
         <p class="lead">Тонкая настройка NekoBход без походов по меню: <strong>NekoSDK.exe</strong>
           с иконкой «ящик с котиком» и собственный программируемый псевдоязык NekoScript.
-          Один и тот же синтаксис работает в консоли, в <code>NekoSDK.exe "..."</code> и в скриптах <code>.nkb</code>.</p>
+          Один и тот же синтаксис работает в консоли, в <code>NekoSDK.exe "..."</code> и в скриптах <code>.nkb</code>.
+          В версии 3.0 строка ввода работает как в современном терминале: стрелки, история и Tab-подсказки,
+          а команды <code>update</code> и <code>coverage</code> доступны прямо из консоли.</p>
       </div>
     </section>
 
@@ -66,10 +68,12 @@
             <li><strong>Блоки</strong> — <code>if / elseif / else / end</code>, <code>repeat{N} / end</code>, <code>break</code>, <code>continue</code>.</li>
             <li><strong>Макросы</strong> — <code>def{имя=команды}</code>, аргументы <code>$1…$9</code> и <code>$*</code>.</li>
             <li><strong>Результат</strong> — <code>command successfully applied</code> или ошибка с причиной.</li>
+            <li><strong>Современный ввод</strong> — стрелки ←/→, Home/End, Ctrl+A/E/U/K/W, Backspace/Delete,
+              история команд в <code>config\sdk.history</code> и Tab-подсказки; без VT — обычный <code>ReadLine</code>.</li>
           </ul>
           <div class="btn-row">
-            <a class="btn btn-primary" href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Полное руководство SDK</a>
-            <a class="btn btn-secondary" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/NekoBhod-Setup.exe">Скачать с SDK</a>
+            <a class="btn btn-primary" href="sdk-manual.html">Полное руководство SDK</a>
+            <a class="btn btn-secondary" href="download/NekoBhod-Setup.exe">Скачать с SDK</a>
           </div>
         </div>
         <div>
@@ -114,7 +118,7 @@ end</code></pre>
           <table>
             <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
             <tbody>
-              <tr><td><code>NekoSDK.exe</code></td><td>Интерактивная консоль SDK с иконкой «ящик с котиком» (авто-UAC)</td></tr>
+              <tr><td><code>NekoSDK.exe</code></td><td>Интерактивная консоль SDK с иконкой «ящик с котиком» (авто-UAC): стрелки, история, Tab-подсказки</td></tr>
               <tr><td><code>NekoSDK.exe "run{demo.nkb}"</code></td><td>Выполнить скрипт NekoScript и выйти (0 — успех, 1 — ошибка)</td></tr>
               <tr><td><code>NekoSDK.exe "echo{ok} + echo{ok2}"</code></td><td>Выполнить выражение и выйти</td></tr>
               <tr><td><code>NekoSDK.exe --no-elevate</code></td><td>Запуск без запроса UAC: просмотр, списки, макросы, NekoScript</td></tr>
@@ -255,7 +259,7 @@ NekoSDK.exe "run{config\sdk-scripts\demo.nkb}"</code></pre>
       <div class="container">
         <div class="section-head">
           <h2>Команды SDK</h2>
-          <p>Полный список с аргументами и примерами — в <a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">docs/sdk.md</a>
+          <p>Полный список с аргументами и примерами — в <a href="sdk-manual.html">руководстве SDK</a>
             или командой <code>help</code> прямо в консоли.</p>
         </div>
         <div class="table-wrap">
@@ -270,6 +274,7 @@ NekoSDK.exe "run{config\sdk-scripts\demo.nkb}"</code></pre>
               <tr><td>Пинг и hosts</td><td><code>opt{набор|host[:port]}</code>, <code>bench{...}</code>, <code>pin{host[:port]}</code>, <code>unpin{}</code>, <code>unpin{набор|host}</code></td></tr>
               <tr><td>Списки и исключения</td><td><code>add{домен}</code>, <code>add{games:домен}</code>, <code>del{домен|метка}</code>, <code>skip{домен}</code>, <code>unskip{домен}</code>, <code>skipip{ip|cidr}</code>, <code>unskipip{...}</code>, <code>show{...}</code></td></tr>
               <tr><td>Автофикс и списки</td><td><code>autofix{all|youtube|modrinth|status|log|reset}</code>, <code>lists{update|verify|reset}</code></td></tr>
+              <tr><td>Обновления и покрытие</td><td><code>update{check|apply|tg}</code>, <code>coverage{check|fix|домен}</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -281,7 +286,8 @@ NekoSDK.exe "run{config\sdk-scripts\demo.nkb}"</code></pre>
               (например <code>play.cubecraft.net:25565</code>) делается чистый TCP-замер.</p>
           </div>
         </div>
-        <p class="small muted" style="margin-top:18px">Иконка SDK — <code>nekobhod-sdk.ico</code> и превью
+        <p class="small muted" style="margin-top:18px">Подробности о языке, всех командах и форматах — в <a href="sdk-manual.html">полном руководстве SDK</a>.
+          Иконка SDK — <code>nekobhod-sdk.ico</code> и превью
           <code>nekobhod-sdk-icon.png</code>; исходник запускатора — <code>tools\nekosdk.cs</code>,
           генератор иконки — <code>tools\make-sdk-icon.ps1</code>, консоль и интерпретатор — <code>tools\sdk.ps1</code>.</p>
       </div>
@@ -310,14 +316,14 @@ NekoSDK.exe "run{config\sdk-scripts\demo.nkb}"</code></pre>
           </ul>
         </div>
         <div>
-          <h3>Проект</h3>
+                    <h3>Проект</h3>
           <ul>
             <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+            <li><a href="versions.html">Релизы и версии</a></li>
+            <li><a href="manual.html">Полное руководство</a></li>
+            <li><a href="sdk-manual.html">Руководство SDK</a></li>
+            <li><a href="third-party.html">Сторонние компоненты</a></li>
+            <li><a href="license.html">Лицензия MIT</a></li>
           </ul>
         </div>
       </div>

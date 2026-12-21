@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -82,6 +82,7 @@ namespace NekoBhod
         private readonly ToolStripMenuItem miStop;
         private readonly ToolStripMenuItem miRestart;
         private readonly ToolStripMenuItem miTg;
+        private readonly ToolStripMenuItem miUpd;
         private readonly System.Windows.Forms.Timer timer;
         private readonly Thread probe;
 
@@ -97,6 +98,12 @@ namespace NekoBhod
         private readonly string latencyScript;
         private readonly string updateScript;
         private readonly string speedScript;
+        private readonly string coverageScript;
+        private readonly string nkbExe;
+        private readonly string versionFile;
+        private volatile bool updateAvailable;
+        private volatile bool updateBusy;
+        private DateTime lastUpdateCheck = DateTime.MinValue;
 
         private volatile bool disposed;
         private volatile string netText = "Сеть: измеряю...";
@@ -132,6 +139,9 @@ namespace NekoBhod
             latencyScript = Path.Combine(root, "tools", "latency.ps1");
             updateScript = Path.Combine(root, "tools", "update.ps1");
             speedScript = Path.Combine(root, "tools", "speedtest.ps1");
+            coverageScript = Path.Combine(root, "tools", "coverage.ps1");
+            nkbExe = Path.Combine(root, "tools", "nkb.exe");
+            versionFile = Path.Combine(root, "VERSION");
 
             notify = new NotifyIcon();
             string iconPath = Path.Combine(root, "nekobhod.ico");
@@ -140,6 +150,7 @@ namespace NekoBhod
             notify.Text = "NekoBход";
             notify.Visible = true;
             notify.DoubleClick += delegate { ShowStatusBalloon(); };
+            notify.BalloonTipClicked += delegate { if (updateAvailable) CheckUpdates(true); else ShowStatusBalloon(); };
 
             menu = new ContextMenuStrip();
 
@@ -147,6 +158,9 @@ namespace NekoBhod
             miNet = new ToolStripMenuItem("Сеть: измеряю...") { Enabled = false };
             menu.Items.Add(miStatus);
             menu.Items.Add(miNet);
+            var miDetails = new ToolStripMenuItem("Статус и диагностика");
+            miDetails.Click += delegate { ShowDetails(); };
+            menu.Items.Add(miDetails);
             menu.Items.Add(new ToolStripSeparator());
 
             miStart = new ToolStripMenuItem("Запустить обход");
@@ -184,15 +198,23 @@ namespace NekoBhod
             miAutofix.DropDownItems.Add(miFixReset);
             menu.Items.Add(miAutofix);
 
-            var miSpeed = new ToolStripMenuItem("Замер скорости сайтов");
+            var miPingMenu = new ToolStripMenuItem("Пинг и скорость");
+            var miPing = new ToolStripMenuItem("Пинг ключевых сайтов (TCP RTT)");
+            var miSpeed = new ToolStripMenuItem("Замер скорости и стратегий");
             var miGames = new ToolStripMenuItem("Игры: пинг до серверов");
-            var miLat = new ToolStripMenuItem("Пинг: где тормозит");
+            var miLat = new ToolStripMenuItem("Пинг: где тормозит (DNS/TCP/TLS)");
+            miPing.Click += delegate { RunNkbPing(); };
             miSpeed.Click += delegate { RunVisible(speedScript, ""); };
             miGames.Click += delegate { RunVisible(gamesScript, "-Ping"); };
             miLat.Click += delegate { RunVisible(latencyScript, "-Set key"); };
-            menu.Items.Add(miSpeed);
-            menu.Items.Add(miGames);
-            menu.Items.Add(miLat);
+            miPingMenu.DropDownItems.Add(miPing);
+            miPingMenu.DropDownItems.Add(miSpeed);
+            miPingMenu.DropDownItems.Add(miGames);
+            miPingMenu.DropDownItems.Add(miLat);
+            menu.Items.Add(miPingMenu);
+            var miCoverage = new ToolStripMenuItem("Покрытие сайтов (что в обходе)");
+            miCoverage.Click += delegate { RunVisible(coverageScript, ""); };
+            menu.Items.Add(miCoverage);
             menu.Items.Add(new ToolStripSeparator());
 
             var miTelegram = new ToolStripMenuItem("Telegram");
@@ -205,11 +227,11 @@ namespace NekoBhod
             menu.Items.Add(miTelegram);
             menu.Items.Add(new ToolStripSeparator());
 
-            var miUpd = new ToolStripMenuItem("Проверить обновления");
+            miUpd = new ToolStripMenuItem("Проверить обновления");
             var miMenu = new ToolStripMenuItem("Открыть меню NekoBход");
             var miFolder = new ToolStripMenuItem("Открыть папку");
             var miExit = new ToolStripMenuItem("Выход");
-            miUpd.Click += delegate { RunVisible(updateScript, ""); };
+            miUpd.Click += delegate { CheckUpdates(true); };
             miMenu.Click += delegate { StartDetached(bat, ""); };
             miFolder.Click += delegate { StartDetached("explorer.exe", "\"" + root + "\""); };
             miExit.Click += delegate { ExitApp(); };
@@ -409,6 +431,121 @@ namespace NekoBhod
             catch (Exception ex) { Program.Log("start bat: " + ex.Message); }
         }
 
+        private int RunScriptHidden(string script, string argLine, int timeoutMs)
+        {
+            if (!File.Exists(script)) return 2;
+            try
+            {
+                var psi = new ProcessStartInfo("powershell.exe",
+                    "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\" " + argLine);
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.WindowStyle = ProcessWindowStyle.Hidden;
+                using (var p = Process.Start(psi))
+                {
+                    if (p == null) return 2;
+                    if (!p.WaitForExit(timeoutMs))
+                    {
+                        try { p.Kill(); } catch { }
+                        return 124;
+                    }
+                    return p.ExitCode;
+                }
+            }
+            catch (Exception ex) { Program.Log("hidden script: " + ex.Message); return 2; }
+        }
+
+        private string LocalVersion()
+        {
+            try { if (File.Exists(versionFile)) return File.ReadAllText(versionFile).Trim(); }
+            catch { }
+            return "?";
+        }
+
+        private void CheckUpdates(bool interactive)
+        {
+            if (!File.Exists(updateScript)) { Balloon("Не найден tools\\update.ps1"); return; }
+            if (updateBusy)
+            {
+                if (interactive) Balloon("Проверка обновлений уже идёт...");
+                return;
+            }
+            updateBusy = true;
+            try
+            {
+                int rc = RunScriptHidden(updateScript, "-Check", interactive ? 60000 : 40000);
+                if (!interactive)
+                {
+                    if (rc == 10)
+                    {
+                        bool was = updateAvailable;
+                        updateAvailable = true;
+                        if (!was && !disposed) Balloon("Доступна новая версия NekoBход. Нажмите на уведомление или «Проверить обновления».");
+                    }
+                    else if (rc == 0) updateAvailable = false;
+                    return;
+                }
+                if (rc == 2)
+                {
+                    MessageBox.Show("Не удалось связаться с GitHub. Проверьте интернет и повторите.", "NekoBход", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (rc == 10)
+                {
+                    var ans = MessageBox.Show("Доступна новая версия NekoBход (у вас v" + LocalVersion() + ").\n\nСкачать установщик и запустить его сейчас?",
+                        "NekoBход · обновление", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (ans == DialogResult.Yes)
+                    {
+                        Balloon("Скачиваю установщик NekoBход...");
+                        int rc2 = RunScriptHidden(updateScript, "-InstallApp", 300000);
+                        if (rc2 == 20)
+                        {
+                            updateAvailable = false;
+                            Balloon("Установщик запущен: следуйте окну NekoBход Setup.");
+                        }
+                        else if (rc2 == 0)
+                        {
+                            updateAvailable = false;
+                            Balloon("У вас уже последняя версия.");
+                        }
+                        else Balloon("Не удалось скачать установщик. Попробуйте позже или скачайте с сайта проекта.");
+                    }
+                    return;
+                }
+                if (rc == 11)
+                {
+                    var ans = MessageBox.Show("Доступна новая версия TgWsProxy (прокси Telegram).\n\nСкачать и обновить сейчас?",
+                        "NekoBход · обновление", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (ans == DialogResult.Yes)
+                    {
+                        int rc2 = RunScriptHidden(updateScript, "-Apply", 180000);
+                        Balloon(rc2 == 0 ? "TgWsProxy обновлён." : "Не удалось обновить TgWsProxy.");
+                    }
+                    return;
+                }
+                if (rc == 0)
+                {
+                    updateAvailable = false;
+                    MessageBox.Show("Обновлений нет — у вас последняя версия NekoBход.", "NekoBход", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                MessageBox.Show("Проверка обновлений завершилась с кодом " + rc + ".", "NekoBход", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally { updateBusy = false; }
+        }
+
+        private void RunNkbPing()
+        {
+            if (!File.Exists(nkbExe)) { Balloon("Не найден tools\\nkb.exe"); return; }
+            try
+            {
+                var psi = new ProcessStartInfo("cmd.exe", "/k \"\"" + nkbExe + "\" ping\"");
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+            }
+            catch (Exception ex) { Program.Log("nkb ping: " + ex.Message); }
+        }
+
         private void RunVisible(string script, string argLine)
         {
             try
@@ -591,6 +728,15 @@ namespace NekoBhod
                 RunAutofix("", false, false);
             }
 
+            // Тихая проверка обновлений: через минуту после старта и раз в час.
+            if ((ticks == 12 || ticks % 720 == 0) && !updateBusy && DateTime.Now - lastUpdateCheck > TimeSpan.FromMinutes(25))
+            {
+                lastUpdateCheck = DateTime.Now;
+                var ut = new Thread(delegate() { CheckUpdates(false); });
+                ut.IsBackground = true;
+                ut.Start();
+            }
+
             // Умный автоподхват: Modrinth стабильно не отвечает — чиним сам.
             if (running && mrFail >= 2 && IsAdmin() && DateTime.Now - lastAutoFix > TimeSpan.FromMinutes(20))
             {
@@ -649,6 +795,8 @@ namespace NekoBhod
             if (TestTg()) miTg.Text = "Прокси работает (127.0.0.1:1443)";
             else miTg.Text = "Прокси выключен — нажмите, чтобы включить";
 
+            miUpd.Text = updateAvailable ? "Проверить обновления (есть новее)" : "Проверить обновления";
+
             string tip = engine.State == "running" ? "NekoBход — обход работает" : "NekoBход — обход остановлен";
             if (tip.Length > 63) tip = tip.Substring(0, 63);
             notify.Text = tip;
@@ -659,7 +807,38 @@ namespace NekoBhod
             var engine = GetEngine();
             string text = engine.State == "running" ? "Обход работает. " : "Обход остановлен. ";
             text += netText.Replace("Сеть: ", "Сеть: ");
+            if (updateAvailable) text += " Доступно обновление NekoBход.";
             Balloon(text);
+        }
+
+        private void ShowDetails()
+        {
+            var engine = GetEngine();
+            Process proc = null;
+            try { if (engine.Pid > 0) proc = Process.GetProcessById(engine.Pid); }
+            catch { }
+            long mb = 0;
+            string up = "";
+            try
+            {
+                if (proc != null)
+                {
+                    try { mb = proc.WorkingSet64 / 1048576; } catch { }
+                    try { up = FormatUptime(DateTime.Now - proc.StartTime); } catch { }
+                }
+            }
+            finally { if (proc != null) { try { proc.Dispose(); } catch { } } }
+
+            string state;
+            if (engine.State == "running") state = "работает · PID " + engine.Pid + (mb > 0 ? " · " + mb + " МБ" : "") + (up.Length > 0 ? " · " + up : "");
+            else if (engine.State == "foreign") state = "запущен другой winws2 (PID " + engine.Pid + ")";
+            else state = "остановлен";
+            string msg = "NekoBход v" + LocalVersion() + "\n\n"
+                + "Обход: " + state + "\n"
+                + netText + "\n"
+                + "Telegram-прокси: " + (TestTg() ? "работает (127.0.0.1:1443)" : "выключен") + "\n"
+                + (updateAvailable ? "Доступно обновление приложения." : "Обновления проверяются автоматически.");
+            MessageBox.Show(msg, "NekoBход · статус", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void Balloon(string text)

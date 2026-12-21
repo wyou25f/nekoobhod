@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Возможности — NekoBход</title>
-  <meta name="description" content="Все возможности NekoBход: 12 профилей обхода, автообновление списков, автоподбор стратегии, оптимизация пинга, автофикс, игры, Telegram, SDK с NekoScript, трей и автозапуск.">
+  <meta name="description" content="Все возможности NekoBход 3.0: 12 профилей обхода, покрытие сайтов, автообновление списков, автоподбор стратегии, честный TCP RTT-пинг, автофикс, игры, Telegram, SDK с NekoScript, трей и обновление приложения.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Возможности — NekoBход">
-  <meta property="og:description" content="12 профилей обхода, умные списки, тонкая оптимизация пинга, автофикс, NekoScript SDK и многое другое.">
+  <meta property="og:description" content="Стрелочное меню, 12 профилей обхода, покрытие сайтов, честный пинг, умные списки, автофикс, NekoScript SDK и обновление приложения.">
   <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/nekobhod.ico" sizes="any">
@@ -46,8 +46,9 @@
       <div class="container">
         <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Возможности</div>
         <h1>Возможности NekoBход</h1>
-        <p class="lead">Всё, что нужно для стабильного обхода DPI: движок zapret2, умные списки,
-          автоподбор стратегии, честные замеры, автофикс и собственная консоль с языком NekoScript.</p>
+        <p class="lead">Всё, что нужно для стабильного обхода DPI в версии 3.0: движок zapret2, умные списки
+          и покрытие сайтов, автоподбор стратегии, честный TCP RTT-пинг, автофикс, стрелочное меню, обновление
+          приложения с вопросом «да/нет» и собственная консоль с языком NekoScript.</p>
       </div>
     </section>
 
@@ -82,6 +83,7 @@
               <li>SHA-256 каждого блока в <code>config\lists-update.state</code>; ручные правки не затираются.</li>
               <li>Служебные и приватные диапазоны исключены из обхода.</li>
               <li>Автозапуск обновления не чаще раза в 7 дней.</li>
+              <li>Покрытие сайтов <code>[C]</code>: проверка активных списков и исключений, <code>-Fix</code> дописывает пробелы в <code>hostlist-auto.txt</code> и снимает ошибочные исключения критичных доменов.</li>
             </ul>
           </article>
 
@@ -90,13 +92,14 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V9m5 9V5m5 13v-7m5 7V7"/></svg>
             </div>
             <h3>Автоподбор стратегии и скорость</h3>
-            <p>При первом запуске NekoBход сам перебирает стратегии и проверяет реальные соединения
-              к Discord, X/Twitter и YouTube. Рабочая стратегия записывается в конфиг и подставляется во все профили.</p>
+            <p>При первом запуске NekoBход сам перебирает стратегии и проверяет реальные соединения.
+              Рабочая стратегия записывается в конфиг и подставляется во все профили. <code>[4]</code> показывает
+              честный TCP RTT по порту 443 (медиана из 3 замеров) вместо ICMP.</p>
             <ul>
-              <li><code>[S]</code> → <code>[1]</code> — скорость сайтов: handshake и warm на открытом соединении.</li>
-              <li><code>[S]</code> → <code>[2]</code> — перебор стратегий по TCP + TLS + TTFB.</li>
-              <li>Конфиг не меняется, если выигрыш меньше 10%.</li>
-              <li><code>[P]</code> — пинг по этапам DNS → TCP → TLS → ответ сервера с вердиктом.</li>
+              <li><code>[S]</code> → <code>[1]</code> — скорость сайтов: до трёх холодных и двух тёплых попыток, совокупный score, порог 8%.</li>
+              <li><code>[S]</code> → <code>[2]</code> — перебор по 11 сервисам: TCP RTT, TLS/TTFB, jitter и score; нужно не меньше 6 успешных.</li>
+              <li><code>[P]</code> — пинг по этапам DNS → TCP → TLS → ответ сервера: медианы из 3 попыток, IPv4/IPv6, вердикт.</li>
+              <li>Замеры идут нативно, без <code>curl.exe</code>; лишнее не выбирается.</li>
             </ul>
           </article>
 
@@ -122,11 +125,12 @@
             </div>
             <h3>Автофикс проблемных сервисов</h3>
             <p><code>[F]</code> проверяет превью YouTube и адреса Modrinth, CurseForge, Discord, X,
-              GitHub, Twitch, Steam: закрепляет быстрые IP в hosts и исключает проблемные домены из обхода.</p>
+              GitHub, Twitch, Steam и других сервисов: закрепляет быстрые IP в hosts, а проблемные домены
+              исключает из обхода только после проверки покрытия.</p>
             <ul>
               <li>Превью YouTube: <code>i*.ytimg.com</code>, <code>s.ytimg.com</code>, <code>yt3/yt4.ggpht.com</code>.</li>
-              <li>Отдельный пункт <code>[F]</code> → <code>[5]</code> — только превью YouTube.</li>
-              <li><code>[F]</code> → <code>[2]</code> журнал, <code>[3]</code> сброс правок.</li>
+              <li>Расширенный список защищённых сервисов и третья попытка замера — меньше ложных исключений.</li>
+              <li>Отдельный пункт <code>[F]</code> → <code>[5]</code> — только превью YouTube; <code>[2]</code> журнал, <code>[3]</code> сброс правок.</li>
               <li>Трей запускает автофикс сам после старта и раз в 6 часов.</li>
             </ul>
           </article>
@@ -153,10 +157,10 @@
             <p><code>NekoSDK.exe</code> — отдельная консоль с иконкой «ящик с котиком». Внутри язык
               NekoScript: команды, последовательности, переменные, ветвления, циклы, макросы и скрипты <code>.nkb</code>.</p>
             <ul>
-              <li>Тонкая настройка без меню: <code>status</code>, <code>ping</code>, <code>test</code>, <code>add</code>/<code>del</code>, <code>opt</code>, <code>autofix</code>, <code>lists</code>.</li>
+              <li>Строка ввода как в современном терминале: стрелки, Home/End, Ctrl-сочетания, история в <code>config\sdk.history</code> и Tab-подсказки; без VT — обычный <code>ReadLine</code>.</li>
+              <li>Тонкая настройка без меню: <code>status</code>, <code>ping</code>, <code>test</code>, <code>add</code>/<code>del</code>, <code>opt</code>, <code>autofix</code>, <code>lists</code>, <code>update</code>, <code>coverage</code>.</li>
               <li>Стандартный результат: <code>command successfully applied</code> или ошибка с причиной.</li>
-              <li>Запуск выражений: <code>NekoSDK.exe "run{demo.nkb}"</code>.</li>
-              <li>Подробности — на странице <a href="sdk.html">SDK и NekoScript</a>.</li>
+              <li>Запуск выражений: <code>NekoSDK.exe "run{demo.nkb}"</code>. Подробности — на странице <a href="sdk.html">SDK и NekoScript</a>.</li>
             </ul>
           </article>
 
@@ -165,13 +169,13 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
             <h3>Удобство на каждый день</h3>
-            <p>Пурпурное «уютное» меню с котом, командный режим без анимаций, лёгкий трей и
-              автозапуск при входе — по желанию.</p>
+            <p>Меню на стрелках в духе Windows Terminal (с автоматическим текстовым fallback для Windows 7),
+              пурпурная «уютная» тема, командный режим без анимаций, лёгкий трей и автозапуск при входе.</p>
             <ul>
-              <li>Трей-иконка <code>[K]</code>: статус, память, сеть, автофикс, Telegram, пинг, обновления.</li>
-              <li>Автозапуск <code>[A]</code> — задача Планировщика <code>NekoBhod</code>.</li>
-              <li>Командный режим: <code>--start</code>, <code>--stop</code>, <code>--restart</code>, <code>--status</code>, <code>--sdk</code>.</li>
-              <li>Проверка обновлений <code>[U]</code> — движок zapret2 и TgWsProxy.</li>
+              <li>Меню и подменю: ↑/↓ и Enter, быстрый ввод цифрой или буквой, подсказка к пункту и статус-бар; без VT — текстовое меню.</li>
+              <li>Трей-иконка <code>[K]</code>: быстрые действия, «Статус и диагностика», «Пинг и скорость», «Покрытие сайтов», автофикс, Telegram, обновления.</li>
+              <li>Обновление приложения: раз в сутки при запуске и по <code>[U]</code> — вопрос «Скачать? да/нет», загрузка установщика с проверкой SHA-256; запасной манифест <code>version.json</code> на сайте.</li>
+              <li>Автозапуск <code>[A]</code> — задача Планировщика <code>NekoBhod</code>; командный режим <code>--start</code>, <code>--stop</code>, <code>--restart</code>, <code>--status</code>, <code>--sdk</code>.</li>
             </ul>
           </article>
         </div>
@@ -195,7 +199,7 @@
               <tr><td><code>hostlist-cloud.txt</code></td><td>GitHub и GitLab, AWS/Amazon, Google Cloud, Azure, DigitalOcean, Fastly, Akamai, Vercel, Netlify, WordPress, панели хостинга</td></tr>
               <tr><td><code>hostlist-games.txt</code></td><td>Minecraft и серверы, Mojang, Forge/Fabric/OptiFine, Modrinth, CurseForge, Steam, CS, Epic Games, Unreal, Faceit, Radmin VPN</td></tr>
               <tr><td><code>hostlist-ai.txt</code></td><td>TikTok, DeepSeek, Qwen/Alibaba Cloud, Hugging Face</td></tr>
-              <tr><td><code>hostlist-auto.txt</code></td><td>Домены, которые движок выучил сам после трёх неудачных подключений</td></tr>
+              <tr><td><code>hostlist-auto.txt</code></td><td>Домены, которые движок выучил сам после трёх неудачных подключений, и пробелы покрытия, дописанные <code>[C]</code> / <code>coverage{fix}</code></td></tr>
               <tr><td><code>ipset-nekobhod.txt</code></td><td>Подсети Cloudflare, Google, Discord, Telegram, Wikipedia</td></tr>
               <tr><td><code>ipset-telegram.txt</code></td><td>MTProto-подсети Telegram</td></tr>
               <tr><td><code>ipset-cloud.txt</code></td><td>CloudFront (AWS), крупные блоки AWS и Google Cloud, Akamai, Fastly, Microsoft Edge, GitHub Pages, Faceit</td></tr>
@@ -210,7 +214,8 @@
             <strong>Свои домены — просто</strong>
             <p>Добавьте домен в <code>lists\hostlist-nekobhod.txt</code>, перезапустите обход
               (<code>[3]</code>) или воспользуйтесь SDK: <code>add{example.com}</code>,
-              <code>add{games:example.org}</code>, <code>skip{...}</code>. Поддомены учитываются автоматически.</p>
+              <code>add{games:example.org}</code>, <code>skip{...}</code>. Поддомены учитываются автоматически, а
+              <code>[C]</code> подскажет, если домена не хватает в активных списках, и допишет его в автосписок.</p>
           </div>
         </div>
       </div>
@@ -239,7 +244,7 @@
           </div>
         </div>
         <div class="btn-row" style="margin-top:26px">
-          <a class="btn btn-primary" href="download.html">Скачать NekoBход</a>
+          <a class="btn btn-primary" href="download.html">Скачать NekoBход 3.0</a>
           <a class="btn btn-secondary" href="docs.html">Документация и FAQ</a>
         </div>
       </div>
@@ -268,14 +273,14 @@
           </ul>
         </div>
         <div>
-          <h3>Проект</h3>
+                    <h3>Проект</h3>
           <ul>
             <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+            <li><a href="versions.html">Релизы и версии</a></li>
+            <li><a href="manual.html">Полное руководство</a></li>
+            <li><a href="sdk-manual.html">Руководство SDK</a></li>
+            <li><a href="third-party.html">Сторонние компоненты</a></li>
+            <li><a href="license.html">Лицензия MIT</a></li>
           </ul>
         </div>
       </div>

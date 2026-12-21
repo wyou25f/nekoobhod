@@ -941,6 +941,38 @@ td code {
   margin-bottom: 1.1em;
 }
 
+.prose .callout {
+  margin-bottom: 1.2em;
+}
+
+.prose .callout strong {
+  display: inline;
+  margin-bottom: 0;
+  color: var(--ink);
+}
+
+.prose .callout p:last-child {
+  margin-bottom: 0;
+}
+
+.prose .table-wrap {
+  margin: 1.1em 0 1.4em;
+}
+
+.prose .table-wrap table {
+  margin-bottom: 0;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2.2em 0;
+}
+
+.prose .codeblock {
+  margin: 1.1em 0 1.4em;
+}
+
 .two-col {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

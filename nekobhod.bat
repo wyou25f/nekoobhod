@@ -121,6 +121,8 @@ exit /b
 :after_admin
 if defined ACTION goto cli_dispatch
 call :ui_init
+call :startup_update
+if "!ERRORLEVEL!"=="20" exit /b 0
 cls
 call :getpid
 goto menu
@@ -178,23 +180,24 @@ rem  ГЛАВНОЕ МЕНЮ
 rem ======================================================================
 :menu
 call :getpid
+if "!UI_VT!"=="1" goto menu_vt
 cls
 call :banner
 echo.
 call :statusline
 echo.
-if "!UI_VT!"=="1" goto menu_vt
 echo   +---------------------------- ДЕЙСТВИЯ -----------------------------+
 echo   ^|  [1]  Запустить обход                                             ^|
 echo   ^|  [2]  Остановить обход                                            ^|
 echo   ^|  [3]  Перезапустить                                               ^|
-echo   ^|  [4]  Проверить пинг                                              ^|
-echo   ^|  [5]  Проверить доступ к сайтам (HTTP)                            ^|
+echo   ^|  [4]  Проверить пинг (TCP RTT)                                    ^|
+echo   ^|  [5]  Проверить доступ к сайтам (HTTPS)                           ^|
 echo   ^|  [6]  Проверить конфигурацию                                      ^|
 echo   ^|  [7]  Показать лог                                                ^|
 echo   ^|  [8]  Открыть папку NekoBход                                      ^|
 echo   ^|  [9]  О программе                                                 ^|
 echo   ^|  [S]  Скорость и стратегии (замер и перебор)                      ^|
+echo   ^|  [C]  Покрытие сайтов (входит ли сайт в обход)                    ^|
 echo   ^|  [X]  Починить сайт (x.com, моды)                                 ^|
 echo   ^|  [D]  Ускорить Discord (быстрые IP)                               ^|
 echo   ^|  [G]  Игры: профиль и пинг                                        ^|
@@ -214,16 +217,14 @@ set /p "MENUCHOICE=   Выберите пункт: "
 goto menu_after_choice
 
 :menu_vt
-if "!MENU_PLAYED!"=="0" goto menu_vt_anim
-"%NKB%" ui menu
-goto menu_vt_prompt
-:menu_vt_anim
-set "MENU_PLAYED=1"
-"%NKB%" ui menu anim
-:menu_vt_prompt
-"%NKB%" ui prompt
-set "MENUCHOICE="
-set /p "MENUCHOICE="
+cls
+call :pick main MENUCHOICE
+if errorlevel 1 goto menu_vt_drop
+if not defined MENUCHOICE goto menu
+goto menu_after_choice
+:menu_vt_drop
+set "UI_VT=0"
+goto menu
 
 :menu_after_choice
 if not defined MENUCHOICE goto menu
@@ -240,6 +241,7 @@ if "%MENUCHOICE%"=="7" goto do_log
 if "%MENUCHOICE%"=="8" goto do_folder
 if "%MENUCHOICE%"=="9" goto do_about
 if /I "%MENUCHOICE%"=="S" goto do_speedtest
+if /I "%MENUCHOICE%"=="C" goto do_coverage
 if /I "%MENUCHOICE%"=="X" goto do_fixx
 if /I "%MENUCHOICE%"=="D" goto do_fixfast
 if /I "%MENUCHOICE%"=="G" goto do_games
@@ -253,12 +255,7 @@ if /I "%MENUCHOICE%"=="A" goto do_autostart
 if /I "%MENUCHOICE%"=="N" goto do_sdk
 if "%MENUCHOICE%"=="0" goto do_exit
 echo.
-if "!UI_VT!"=="1" goto menu_bad_vt
-echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F, A или N.
-timeout /t 1 >nul 2>&1
-goto menu
-:menu_bad_vt
-echo   Неизвестный пункт. Введите 0-9, S, X, D, T, G, P, U, K, L, F, A или N.
+echo   Неизвестный пункт. Введите 0-9, S, C, X, D, T, G, P, U, K, L, F, A или N.
 timeout /t 1 >nul 2>&1
 goto menu
 
@@ -298,7 +295,8 @@ cls
 call :banner
 echo.
 call :check_env
-echo   Проверка ICMP-пинга (может быть запрещён на некоторых сетях):
+echo   TCP RTT: время соединения по порту 443, медиана из 3 замеров.
+echo   Это честнее ICMP: провайдеры часто режут ping, а TCP идёт через обход.
 echo.
 if not exist "%NKB%" goto do_ping_legacy
 if "!UI_ANIM!"=="1" goto do_ping_spin
@@ -308,11 +306,11 @@ goto do_ping_done
 "%NKB%" ping spin
 goto do_ping_done
 :do_ping_legacy
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$hosts=@('youtube.com','discord.com','telegram.org','google.com','cloudflare.com','1.1.1.1'); foreach($h in $hosts){$r=Test-Connection -ComputerName $h -Count 1 -ErrorAction SilentlyContinue; if($r){$ms=$r.ResponseTime; if($null -eq $ms){$ms=$r.Latency}; if($null -eq $ms){$ms='?'}; Write-Host ('  {0,-22} OK    {1} ms' -f $h,$ms)}else{Write-Host ('  {0,-22} FAIL' -f $h)}}"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$hosts=@('www.youtube.com','discord.com','web.telegram.org','www.google.com','www.cloudflare.com','github.com'); foreach($h in $hosts){$sw=[Diagnostics.Stopwatch]::StartNew(); $ok=$false; try{$c=New-Object Net.Sockets.TcpClient; $ar=$c.BeginConnect($h,443,$null,$null); if($ar.AsyncWaitHandle.WaitOne(1800)){ $c.EndConnect($ar); $ok=$true }; $c.Close()}catch{}; $sw.Stop(); if($ok){Write-Host ('  {0,-22} {1,5} ms' -f $h,$sw.ElapsedMilliseconds)}else{Write-Host ('  {0,-22} нет' -f $h)}}"
 :do_ping_done
 echo.
-echo   Если ICMP везде FAIL, но сайты открываются — это нормально:
-echo   многие провайдеры и серверы блокируют ping.
+echo   TCP RTT — физический минимум сети до сервера. Открытие сайта
+echo   добавляет TLS и ответ сервера: подробная разбивка — пункт [P].
 echo.
 pause
 goto menu
@@ -420,7 +418,7 @@ goto menu
 cls
 call :banner
 echo.
-echo   NekoBход v2.9 — уютный терминальный запуск обхода DPI для Windows.
+echo   NekoBход v3.0 — уютный терминальный запуск обхода DPI для Windows.
 echo.
 echo   Движок:      zapret2 / winws2 (bol-van)
 echo   Драйвер:     WinDivert
@@ -428,17 +426,22 @@ echo   Назначение:  YouTube, Discord, Telegram, Cloudflare, Google,
 echo                Wikipedia, облака и хостинги, GitHub, TikTok,
 echo                нейросети, Steam, Epic Games, Minecraft и моды.
 echo.
-echo   Что нового в v2.9:
-echo     - NekoScript — свой программируемый псевдоязык SDK: команды
-echo       команда{аргумент} с комментариями "(текст)", последовательности + ; -,
-echo       переменные set{...}, if/else/end, repeat/end, макросы и скрипты .nkb.
-echo       Ответ: command successfully applied или an error occurred in a
-echo       variable (see below) с причиной error: ...
-echo     - NekoSDK.exe — отдельный запускатор SDK с иконкой «ящик с котиком»
-echo       (авто-UAC, --no-elevate, NekoSDK.exe "run{demo.nkb}").
-echo       NekoSDK.bat и nekobhod.bat --sdk открывают тот же SDK.
-echo     - Сохранено из v2.8: оптимизация пинга [G] ^> [5]/[6] (Faceit,
-echo       Radmin VPN, Minecraft, Reddit, GitHub), списки FlowSeal и игры.
+echo   Что нового в v3.0:
+echo     - Меню на стрелках в стиле Windows Terminal: выбор пункта стрелками
+echo       и Enter, быстрый ввод цифрой или буквой, подсказки и статус-бар.
+echo       В Windows 7 или без VT автоматически включается текстовое меню.
+echo     - Честный пинг [4]: TCP RTT по порту 443 (медиана из 3 замеров)
+echo       вместо ICMP, который часто врёт нулём. [P] показывает DNS, TCP,
+echo       TLS и TTFB по отдельности; [S] меряет и рукопожатие, и тёплый ответ.
+echo     - Покрытие сайтов [C]: проверяет, входит ли домен в активные списки,
+echo       не исключён ли он, и -Fix дописывает пробелы в hostlist-auto.
+echo     - Проверка обновлений приложения при запуске: вопрос «да/нет»,
+echo       загрузка установщика с проверкой SHA-256 и запуск мастера.
+echo     - Трей: быстрые действия, пинг, скорость, обновления и статус.
+echo     - SDK: стрелки, история команд и Tab-подсказки; команды update и
+echo       coverage. Сайт проекта стал самостоятельным: свои загрузки,
+echo       руководство, версии и version.json для проверки обновлений.
+echo     - Сохранено из v2.9: NekoScript, NekoSDK.exe, автофикс YouTube.
 echo.
 echo   Windows:
 echo     - Windows 7 SP1 x64: нужны ESU-обновления или WinDivert 2.2.0-C
@@ -476,6 +479,8 @@ pause
 goto menu
 
 :do_speedtest
+if "!UI_VT!"=="1" goto do_speedtest_vt
+:do_speedtest_menu
 cls
 call :banner
 echo.
@@ -492,6 +497,7 @@ echo   возвращает обход в работу.
 echo.
 set "SCHOICE="
 set /p "SCHOICE=   Выберите вариант: "
+:speed_choice
 if not defined SCHOICE goto menu
 set "SCHOICE=%SCHOICE: =%"
 if "%SCHOICE%"=="1" goto do_speedtest_sites
@@ -499,6 +505,14 @@ if "%SCHOICE%"=="2" goto do_strategy_test
 if "%SCHOICE%"=="3" goto do_strategy_show
 if "%SCHOICE%"=="0" goto menu
 goto do_speedtest
+:do_speedtest_vt
+call :pick speed SCHOICE
+if errorlevel 1 goto do_speedtest_dropvt
+if not defined SCHOICE goto menu
+goto speed_choice
+:do_speedtest_dropvt
+set "UI_VT=0"
+goto do_speedtest_menu
 
 :do_strategy_show
 echo.
@@ -575,6 +589,8 @@ pause
 goto menu
 
 :do_fixx
+if "!UI_VT!"=="1" goto do_fixx_vt
+:do_fixx_menu
 cls
 call :banner
 echo.
@@ -603,6 +619,7 @@ echo   [0]  Назад
 echo.
 set "XCHOICE="
 set /p "XCHOICE=   Выберите сайт: "
+:fixx_choice
 if not defined XCHOICE goto do_fixx
 set "XCHOICE=%XCHOICE: =%"
 if "%XCHOICE%"=="1" goto do_fixx_x
@@ -610,6 +627,14 @@ if "%XCHOICE%"=="2" goto do_fixx_modrinth
 if "%XCHOICE%"=="3" goto do_fixx_curseforge
 if "%XCHOICE%"=="0" goto menu
 goto do_fixx
+:do_fixx_vt
+call :pick fixx XCHOICE
+if errorlevel 1 goto do_fixx_dropvt
+if not defined XCHOICE goto menu
+goto fixx_choice
+:do_fixx_dropvt
+set "UI_VT=0"
+goto do_fixx_menu
 
 :do_fixx_x
 call :fix_site x "x.com"
@@ -686,6 +711,8 @@ pause
 goto menu
 
 :do_games
+if "!UI_VT!"=="1" goto do_games_vt
+:do_games_menu
 cls
 call :banner
 echo.
@@ -710,6 +737,7 @@ echo   [0]  Назад
 echo.
 set "GCHOICE="
 set /p "GCHOICE=   Выберите вариант: "
+:games_choice
 if not defined GCHOICE goto menu
 set "GCHOICE=%GCHOICE: =%"
 if "%GCHOICE%"=="1" goto do_games_status
@@ -720,6 +748,14 @@ if "%GCHOICE%"=="5" goto do_games_opt
 if "%GCHOICE%"=="6" goto do_games_unopt
 if "%GCHOICE%"=="0" goto menu
 goto do_games
+:do_games_vt
+call :pick games GCHOICE
+if errorlevel 1 goto do_games_dropvt
+if not defined GCHOICE goto menu
+goto games_choice
+:do_games_dropvt
+set "UI_VT=0"
+goto do_games_menu
 
 :do_games_status
 powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\games.ps1" -Status
@@ -795,17 +831,44 @@ if not exist "%ROOT%tools\update.ps1" (
   goto menu
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update.ps1"
+set "URC=!ERRORLEVEL!"
 echo.
-set "UPAPPLY="
-set /p "UPAPPLY=   Обновить TgWsProxy, если есть новая версия? (y/N): "
-if /I "!UPAPPLY!"=="y" (
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update.ps1" -Apply
+if "!URC!"=="20" exit /b 0
+pause
+goto menu
+
+:do_coverage
+cls
+call :banner
+echo.
+if not exist "%ROOT%tools\coverage.ps1" (
+  echo   Не найден tools\coverage.ps1 — проверка покрытия недоступна.
   echo.
   pause
+  goto menu
 )
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\coverage.ps1"
+set "CRC=!ERRORLEVEL!"
+echo.
+if "!CRC!"=="1" (
+  set "COVFIX="
+  set /p "COVFIX=   Добавить недостающие домены в обход? (y/N): "
+  if /I "!COVFIX!"=="y" (
+    cls
+    call :banner
+    echo.
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\coverage.ps1" -Fix
+    echo.
+    echo   Если обход запущен, перезапустите его пунктом [3], чтобы применить списки.
+    echo.
+  )
+)
+pause
 goto menu
 
 :do_lists
+if "!UI_VT!"=="1" goto do_lists_vt
+:do_lists_menu
 cls
 call :banner
 echo.
@@ -828,6 +891,7 @@ echo   [0]  Назад
 echo.
 set "LCHOICE="
 set /p "LCHOICE=   Выберите пункт: "
+:lists_choice
 if not defined LCHOICE goto menu
 set "LCHOICE=%LCHOICE: =%"
 if "%LCHOICE%"=="1" goto do_lists_update
@@ -835,6 +899,14 @@ if "%LCHOICE%"=="2" goto do_lists_verify
 if "%LCHOICE%"=="3" goto do_lists_reset
 if "%LCHOICE%"=="0" goto menu
 goto do_lists
+:do_lists_vt
+call :pick lists LCHOICE
+if errorlevel 1 goto do_lists_dropvt
+if not defined LCHOICE goto menu
+goto lists_choice
+:do_lists_dropvt
+set "UI_VT=0"
+goto do_lists_menu
 
 :do_lists_update
 cls
@@ -892,6 +964,8 @@ echo.
 pause
 goto menu
 :do_autofix
+if "!UI_VT!"=="1" goto do_autofix_vt
+:do_autofix_menu
 cls
 call :banner
 echo.
@@ -920,6 +994,7 @@ echo   [0]  Назад
 echo.
 set "FCHOICE="
 set /p "FCHOICE=   Выберите вариант: "
+:autofix_choice
 if not defined FCHOICE goto menu
 set "FCHOICE=%FCHOICE: =%"
 if "%FCHOICE%"=="1" goto do_autofix_run
@@ -929,6 +1004,14 @@ if "%FCHOICE%"=="4" goto do_autofix_modrinth
 if "%FCHOICE%"=="5" goto do_autofix_youtube
 if "%FCHOICE%"=="0" goto menu
 goto do_autofix
+:do_autofix_vt
+call :pick autofix FCHOICE
+if errorlevel 1 goto do_autofix_dropvt
+if not defined FCHOICE goto menu
+goto autofix_choice
+:do_autofix_dropvt
+set "UI_VT=0"
+goto do_autofix_menu
 
 :do_autofix_run
 powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\autofix.ps1"
@@ -963,6 +1046,8 @@ echo.
 pause
 goto do_autofix
 :do_telegram
+if "!UI_VT!"=="1" goto do_telegram_vt
+:do_telegram_menu
 cls
 call :banner
 echo.
@@ -976,12 +1061,21 @@ echo   [0]  Назад
 echo.
 set "TGCHOICE="
 set /p "TGCHOICE=   Выберите вариант: "
+:telegram_choice
 if not defined TGCHOICE goto menu
 set "TGCHOICE=%TGCHOICE: =%"
 if "%TGCHOICE%"=="1" goto do_telegram_app
 if "%TGCHOICE%"=="2" goto do_telegram_web
 if "%TGCHOICE%"=="0" goto menu
 goto do_telegram
+:do_telegram_vt
+call :pick telegram TGCHOICE
+if errorlevel 1 goto do_telegram_dropvt
+if not defined TGCHOICE goto menu
+goto telegram_choice
+:do_telegram_dropvt
+set "UI_VT=0"
+goto do_telegram_menu
 
 :do_telegram_app
 cls
@@ -1084,6 +1178,29 @@ exit /b 0
 rem ======================================================================
 rem  ПОДПРОГРАММЫ
 rem ======================================================================
+:startup_update
+if not exist "%ROOT%tools\update.ps1" exit /b 0
+if /I "%NEKO_NO_UPDATE%"=="1" exit /b 0
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update.ps1" -Startup
+exit /b !ERRORLEVEL!
+
+:pick
+set "PICKRC=1"
+set "PICKVAL="
+if not exist "%NKB%" exit /b 1
+set "PICKFILE=%TEMP%\nekobhod-pick-%RANDOM%.txt"
+if exist "%PICKFILE%" del /q "%PICKFILE%" >nul 2>&1
+"%NKB%" ui pick %1 "%PICKFILE%"
+set "PICKRC=!ERRORLEVEL!"
+if exist "%PICKFILE%" (
+  set /p PICKVAL=<"%PICKFILE%"
+  del /q "%PICKFILE%" >nul 2>&1
+)
+if not "!PICKRC!"=="0" exit /b 1
+if not defined PICKVAL exit /b 1
+set "%~2=!PICKVAL!"
+exit /b 0
+
 :ui_init
 set "UI_VT=0"
 set "UI_ANIM=0"

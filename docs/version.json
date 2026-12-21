@@ -1,0 +1,22 @@
+{
+  "version": "3.0",
+  "tag": "v3.0",
+  "released": "2026-12-21",
+  "site": "https://wyou25f.github.io/nekoobhod/",
+  "assets": [
+    {
+      "name": "NekoBhod-Setup.exe",
+      "size": 2373120,
+      "sha256": "9736922CC0097175251699701825740CCBBA4F1D4D8E84B733F3EA6BEF5DFC52",
+      "url": "https://wyou25f.github.io/nekoobhod/download/NekoBhod-Setup.exe",
+      "github_url": "https://github.com/wyou25f/nekoobhod/releases/download/v3.0/NekoBhod-Setup.exe"
+    },
+    {
+      "name": "nekobhod.zip",
+      "size": 2187349,
+      "sha256": "C8BD8AC860DF1F42F5DAF39B64B427DF56016ED1FCA838FFAA7837B17C41EDF0",
+      "url": "https://wyou25f.github.io/nekoobhod/download/nekobhod.zip",
+      "github_url": "https://github.com/wyou25f/nekoobhod/releases/download/v3.0/nekobhod.zip"
+    }
+  ]
+}

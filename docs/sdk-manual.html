@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Руководство SDK — NekoBход</title>
+  <meta name="description" content="Руководство NekoBhod SDK 3.0: язык NekoScript, современный ввод со стрелками, историей и Tab-подсказками, все команды SDK, update и coverage.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Руководство SDK — NekoBход">
+  <meta property="og:description" content="Руководство NekoBhod SDK 3.0: язык NekoScript, современный ввод со стрелками, историей и Tab-подсказками, все команды SDK, update и coverage.">
+  <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nekobhod.ico" sizes="any">
+  <link rel="icon" href="assets/nekobhod-icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="NekoBход — на главную">
+        <span class="brand-mark"><img src="assets/nekobhod-icon.png" alt="" width="34" height="34"></span>
+        <span class="brand-text">
+          <span class="brand-name">NekoBход</span>
+          <span class="brand-sub">обход DPI для Windows</span>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="sdk.html">SDK и NekoScript</a>
+        <a href="docs.html" aria-current="page">Документация</a>
+        <a href="versions.html">Версии</a>
+        <a href="requirements.html">Требования</a>
+        <a class="nav-download" href="download.html">Скачать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span><a href="docs.html">Документация</a><span>/</span>Руководство SDK</div>
+        <h1>NekoBhod SDK — консоль и язык NekoScript</h1>
+        <p class="lead">Язык NekoScript, современный ввод, все команды SDK, обновления приложения и покрытие сайтов.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <article class="prose">
+<div class="callout"><div><p>Кратко о программе — <a href="index.html">README</a>. Полное руководство — <a href="manual.html">manual.md</a>.</p></div></div>
+<p><strong>NekoBhod SDK</strong> — маленькая консоль внутри NekoBход v3.0 для быстрых
+точечных действий и <strong>собственный программируемый псевдоязык NekoScript</strong>:
+напечатать текст, добавить или убрать домен, закрепить быстрый IP, проверить
+сайт, посмотреть hosts и списки, собрать макрос, ветвление, цикл или скрипт.
+Команды короткие, в формате <code>команда{аргумент}</code>.</p>
+<p>В интерактивной консоли строка ввода работает как в современном терминале:
+стрелки ←/→, Home/End, Ctrl+A/E/U/K/W, Backspace/Delete, история команд
+(сохраняется в <code>config\sdk.history</code>) и Tab-подсказки. Если консоль не
+поддерживает VT или ввод перенаправлен, SDK автоматически возвращается к
+обычному <code>ReadLine</code> с приглашением <code>nekob@sdk&gt;</code>.</p>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>  NekoBhod SDK v3.0 · NekoScript
+
+  nekob@sdk&gt; echo{faceit.com} &quot;(проверка связи)&quot; - echo{готово}
+    faceit.com
+    готово
+    command successfully applied
+  nekob@sdk&gt; echo{$нет_переменной}
+    [x] переменная $нет_переменной не задана
+    an error occurred in a variable (see below)
+      error: resource not found</code></pre></div>
+<h2 id="запуск">Запуск</h2>
+<div class="table-wrap"><table><thead><tr><th>Способ</th><th>Что происходит</th></tr></thead><tbody><tr><td><strong><code>NekoSDK.exe</code></strong></td><td>Иконка «ящик с котиком»; авто-UAC, затем интерактивная консоль</td></tr><tr><td><code>NekoSDK.exe &quot;команда&quot;</code></td><td>Выполнить выражение NekoScript и выйти (0 — успех, 1 — ошибка)</td></tr><tr><td><code>NekoSDK.exe --no-elevate</code></td><td>Без запроса UAC (просмотр, списки, макросы, NekoScript)</td></tr><tr><td><code>NekoSDK.exe --help</code></td><td>Краткая справка по запускатору</td></tr><tr><td><code>NekoSDK.bat</code></td><td>То же, что <code>NekoSDK.exe</code>; если exe нет — резервный запуск через PowerShell</td></tr><tr><td>пункт <code>[N]</code> в меню <code>nekobhod.bat</code></td><td>SDK-консоль (меню уже запущено от администратора)</td></tr><tr><td><code>nekobhod.bat --sdk</code></td><td>То же, с авто-UAC; <code>--no-elevate</code> — без запроса прав</td></tr><tr><td><code>tools\sdk.ps1 -Exec &quot;команда&quot;</code></td><td>Запуск из скриптов и планировщика без баннера</td></tr></tbody></table></div>
+<p><code>NekoSDK.exe</code> (исходник <code>tools\nekosdk.cs</code>, .NET Framework 4.x) запускает
+<code>tools\sdk.ps1</code> в текущем окне, сам запрашивает права администратора и
+передаёт выражение через переменную окружения <code>NEKO_SDK_EXEC</code>, поэтому
+кавычки комментариев <code>&quot;(...)&quot;</code> и любые спецсимволы доходят без искажений.
+Иконка <code>nekobhod-sdk.ico</code> рисуется <code>tools\make-sdk-icon.ps1</code>: фиолетовый
+ящик с инструментами, из которого вылазит белый котик NekoBход.</p>
+<p>SDK написан на PowerShell 5.1 (Windows 7 SP1–11, .NET Framework 4.x), не
+требует сторонних модулей. Свой журнал — <code>logs\sdk.log</code>.</p>
+<p>Права администратора нужны для <code>opt</code>, <code>pin</code>, <code>unpin</code>, <code>start/stop/restart</code>,
+<code>autofix</code>, <code>lists</code> и записи в системный <code>hosts</code>; без них команды либо честно
+предупреждают, либо работают только на чтение. Списки, макросы, NekoScript и
+<code>echo</code>/<code>writehere</code> доступны всегда.</p>
+<h2 id="язык-nekoscript">Язык NekoScript</h2>
+<p>NekoScript — простой псевдоязык SDK: те же короткие команды, но с
+переменными, ветвлением, циклами, макросами, комментариями и стандартными
+сообщениями о результате. Один и тот же синтаксис работает в консоли, в
+<code>NekoSDK.exe &quot;...&quot;</code>, в <code>-Exec</code> и в файлах <code>.nkb</code>.</p>
+<h3 id="грамматика">Грамматика</h3>
+<ul><li>Команда: <code>имя</code> или <code>имя{аргумент}</code>. Пробелы внутри <code>{ }</code> сохраняются: <code>writehere{Привет, мир!}</code>.</li><li>Последовательности команд в одной строке — через <code>+</code>, <code>;</code> или <code> - </code> (дефис с пробелами с обеих сторон) <strong>вне</strong> фигурных скобок:</li></ul>
+<p>```text
+del{vr} + add{games:example.org} - echo{faceit.com} &quot;(пример последовательности)&quot;
+```</p>
+<ul><li>Комментарий NekoScript — <code>&quot;(текст)&quot;</code>: открывается кавычкой и скобкой и закрывается скобкой и кавычкой. Может стоять в начале строки, после команды или между командами; может занимать несколько строк:</li></ul>
+<p>```text
+&quot;(это комментарий в кавычках и скобках)&quot;
+echo{faceit.com} &quot;(комментарий после команды)&quot; - echo{готово}
+```</p>
+<ul><li>Старый комментарий <code>#</code> до конца строки тоже поддерживается (совместимость с v2.8). Внутри <code>{ }</code> символы <code>#</code> и <code>&quot;( )&quot;</code> — обычный текст аргумента.</li><li>Аргументы-списки разделяются <code>|</code>: <code>add{example.com|example.org}</code>.</li><li>Вложенные фигурные скобки допустимы — так работают макросы: <code>def{hi=writehere{Привет, $1!}}</code>.</li><li><code>?</code> — короткий синоним <code>help</code>.</li></ul>
+<h3 id="переменные">Переменные</h3>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>set{site=faceit.com}
+echo{Хост: $site}            → Хост: faceit.com
+set{url=https://$site/ru}    → подстановка в значении
+echo{${url}}                 → https://faceit.com/ru
+unset{site}
+vars                         → список переменных (или show{vars})</code></pre></div>
+<ul><li><code>set{имя=значение}</code> (синоним <code>let</code>), имя — латиница, цифры, <code>_</code>, с буквы или <code>_</code>; регистр имени не важен.</li><li>Обращение: <code>$имя</code> или <code>${имя}</code>; <code>$$</code> печатает один <code>$</code>.</li><li>Неизвестная переменная — ошибка <code>error: resource not found</code>.</li><li>Переменные живут до выхода из SDK; в скрипте <code>.nkb</code> можно задать свои.</li></ul>
+<h3 id="ветвление-и-циклы">Ветвление и циклы</h3>
+<p>Блоки пишутся <strong>построчно</strong> (в консоли после строки с <code>if{...}</code> или
+<code>repeat{...}</code> появляется приглашение <code>...</code>, пока не будет <code>end</code>):</p>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>set{site=faceit.com}
+if{$site == faceit.com}
+echo{Faceit!}
+elseif{$site == reddit.com}
+echo{Reddit}
+else
+echo{неизвестно}
+end
+
+repeat{3}
+echo{шаг $i из $n}
+end</code></pre></div>
+<ul><li>Условия <code>if{...}</code> / <code>elseif{...}</code> (синоним <code>elif</code>), <code>else</code>, <code>end</code>.</li><li>Операторы: <code>==</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code> (числа сравниваются как числа, иначе как строки), <code>contains</code>, <code>notcontains</code>, <code>startswith</code>, <code>endswith</code>, <code>in</code>, <code>notin</code> (список через <code>|</code>), <code>exists &lt;путь&gt;</code>.</li><li><code>repeat{N} ... end</code> — повторить блок <code>N</code> раз (0…10000). Внутри доступны <code>$i</code> (текущая итерация с 1) и <code>$n</code> (всего итераций).</li><li><code>break</code> — выйти из ближайшего <code>repeat</code>, <code>continue</code> — перейти к следующей итерации.</li><li>В <code>-Exec</code> и <code>.nkb</code> блоки разделяются переводами строк; в одной строке через <code>+</code> блоки не пишутся.</li></ul>
+<h3 id="макросы">Макросы</h3>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>def{hi=writehere{Привет, $1!}}
+hi{мир}                              → Привет, мир!
+def{скажите=writehere{$*}}           → $* — все аргументы через | как есть
+undef{hi}
+defs                                 → список макросов</code></pre></div>
+<ul><li><code>$1</code>…<code>$9</code> — аргументы, переданные через <code>|</code>; <code>$*</code> — все аргументы.</li><li>Макросы хранятся в <code>config\sdk.macros</code> (перед изменением делается <code>.bak</code>).</li><li>Имена встроенных команд занимать нельзя; <code>joy</code> можно переопределить своим макросом (по умолчанию печатает <code>(^_^) текст</code>).</li><li>Внутри макроса можно писать любые команды NekoScript, включая переменные и последовательности; вложенность — до 8 уровней.</li></ul>
+<h3 id="результат-и-ошибки">Результат и ошибки</h3>
+<p>После каждой введённой строки (и в конце работы скрипта/выражения)
+печатается стандартный результат:</p>
+<div class="table-wrap"><table><thead><tr><th>Ситуация</th><th>Вывод</th></tr></thead><tbody><tr><td>Успех</td><td><code>command successfully applied</code> (зелёным)</td></tr><tr><td>Ошибка</td><td><code>an error occurred in a variable (see below)</code> (красным) и следующей строкой <code>error: &lt;причина&gt;</code></td></tr></tbody></table></div>
+<p>Причины (<code>error: ...</code>): <code>resource not found</code> (нет переменной, файла,
+домена), <code>unknown command</code>, <code>invalid syntax</code> (скобки, блок, комментарий),
+<code>invalid argument</code>, <code>permission denied</code>, <code>connection failed</code>,
+<code>assertion failed</code>, <code>execution failed</code>. Подробная строка <code>[x] ...</code> с
+объяснением на русском печатается перед стандартным сообщением.</p>
+<ul><li>В интерактивной консоли результат печатается после каждой строки.</li><li>В <code>NekoSDK.exe &quot;...&quot;</code>, <code>-Exec</code> и скриптах <code>.nkb</code> команды выполняются как программа, а стандартный результат печатается один раз в конце (при ошибке код возврата <code>1</code>, при успехе — <code>0</code>).</li><li>Ошибка в одной команде не останавливает остальные команды строки/скрипта, но итоговый результат будет <code>an error occurred in a variable (see below)</code>.</li><li><code>fail{причина}</code> завершает команду ошибкой с заданной причиной (например <code>fail{resource not found}</code> → <code>error: resource not found</code>).</li><li><code>assert{условие}</code> проверяет условие; при неудаче — <code>error: assertion failed</code>.</li></ul>
+<h3 id="скрипты-nkb">Скрипты <code>.nkb</code></h3>
+<p>Файл с командами и блоками NekoScript. Пустые строки и комментарии
+пропускаются. Запуск:</p>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>run{demo.nkb}</code></pre></div>
+<p>или из командной строки:</p>
+<div class="codeblock"><div class="code-head"><span>bat</span></div><pre><code>NekoSDK.exe --no-elevate &quot;run{demo.nkb}&quot;
+NekoSDK.exe &quot;run{config\sdk-scripts\demo.nkb}&quot;</code></pre></div>
+<p>Поиск идёт по порядку: указанный путь, корень NekoBход, <code>config\</code>,
+<code>config\sdk-scripts\</code> (и с расширением <code>.nkb</code>). Готовый пример —
+<code>config\sdk-scripts\demo.nkb</code>: комментарии <code>&quot;(...)&quot;</code>, последовательности,
+переменные, <code>if/else/end</code>, <code>repeat/end</code>, макросы. Вложенность <code>run</code> — до 5
+уровней.</p>
+<h2 id="команды">Команды</h2>
+<h3 id="печать-и-приветствие">Печать и приветствие</h3>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>writehere{текст}</code></td><td>Напечатать текст (синонимы: <code>say</code>, <code>echo</code>, <code>print</code>)</td></tr><tr><td><code>say</code></td><td>Приветствие: <code>Мяу! NekoBход на связи.</code></td></tr><tr><td><code>joy{текст}</code></td><td>Радость <code>(^_^) текст</code>; встроенная команда, можно переопределить макросом</td></tr><tr><td><code>clear</code> / <code>cls</code></td><td>Очистить экран</td></tr><tr><td><code>ver</code></td><td>Версия SDK, папка, права, PowerShell (синонимы: <code>version</code>, <code>about</code>)</td></tr><tr><td><code>exit</code> / <code>quit</code> / <code>q</code></td><td>Выход из SDK (обход продолжает работать)</td></tr></tbody></table></div>
+<h3 id="язык-nekoscript-2">Язык NekoScript</h3>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>set{имя=значение}</code></td><td>Задать переменную (синоним <code>let</code>); обращение <code>$имя</code>, <code>${имя}</code></td></tr><tr><td><code>unset{имя}</code></td><td>Удалить переменную</td></tr><tr><td><code>vars</code></td><td>Показать переменные (синоним <code>show{vars}</code>)</td></tr><tr><td><code>if{условие}</code> … <code>elseif{условие}</code> … <code>else</code> … <code>end</code></td><td>Ветвление (блок построчно)</td></tr><tr><td><code>repeat{N}</code> … <code>end</code></td><td>Повторить блок N раз; счётчики <code>$i</code>, <code>$n</code></td></tr><tr><td><code>break</code> / <code>continue</code></td><td>Выйти из <code>repeat</code> / перейти к следующей итерации</td></tr><tr><td><code>fail{причина}</code></td><td>Завершить команду ошибкой с причиной (синоним <code>error</code>)</td></tr><tr><td><code>assert{условие}</code></td><td>Проверить условие (<code>error: assertion failed</code>)</td></tr><tr><td><code>language</code></td><td>Справка о языке NekoScript (синонимы: <code>script</code>, <code>ns</code>)</td></tr><tr><td><code>def{имя=команды}</code></td><td>Создать/обновить макрос</td></tr><tr><td><code>undef{имя}</code></td><td>Удалить макрос</td></tr><tr><td><code>defs</code></td><td>Показать макросы (синоним <code>macros</code>)</td></tr><tr><td><code>run{файл}</code></td><td>Выполнить скрипт <code>.nkb</code></td></tr></tbody></table></div>
+<h3 id="справка">Справка</h3>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>help</code> или <code>?</code></td><td>Список всех команд и примеры</td></tr><tr><td><code>help{команда}</code></td><td>Подробно о команде: <code>help{add}</code>, <code>help{opt}</code>, <code>help{set}</code>, <code>help{language}</code></td></tr></tbody></table></div>
+<h3 id="движок-и-проверка">Движок и проверка</h3>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>status</code></td><td>Права, движок (PID), закреплённые IP, число списков, переменных и макросов</td></tr><tr><td><code>start</code> / <code>stop</code> / <code>restart</code></td><td>Вызвать <code>nekobhod.bat --start|--stop|--restart --no-elevate</code></td></tr><tr><td><code>ping{key}</code></td><td>Пинг ключевых сайтов (<code>tools\latency.ps1 -Set key</code>)</td></tr><tr><td><code>ping{games}</code></td><td>Пинг игровых сервисов (Faceit, Radmin VPN, Minecraft и др.)</td></tr><tr><td><code>ping{host[:port]}</code></td><td>Замер хоста через <code>fastping.ps1 -Action bench -Set custom</code></td></tr><tr><td><code>test{url}</code></td><td>HTTP-проверка через <code>curl.exe</code>: код, IP, DNS, TCP, TLS, TTFB</td></tr></tbody></table></div>
+<h3 id="оптимизация-пинга-и-hosts">Оптимизация пинга и hosts</h3>
+<p>Наборы <code>fastping</code>: <code>all</code>, <code>discord</code>, <code>github</code>, <code>reddit</code>, <code>faceit</code>, <code>radmin</code>,
+<code>minecraft</code>, <code>games</code> (<code>games = faceit + radmin + minecraft</code>). Для <code>host:port</code>
+(например <code>play.cubecraft.net:25565</code>) делается чистый TCP-замер.</p>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>opt{набор}</code></td><td>Замерить кандидатов и закрепить лучший IP в hosts</td></tr><tr><td><code>opt{host[:port]}</code></td><td>То же для одного хоста (блок <code># NekoBhod sdk pin &lt;host&gt;</code>)</td></tr><tr><td><code>bench{набор\|host[:port]}</code></td><td>Только замер, без записи</td></tr><tr><td><code>pin{host[:port]}</code></td><td>Закрепить один хост</td></tr><tr><td><code>unpin{}</code> / <code>unpin{all}</code></td><td>Снять все закрепления fast/sdk (автофикс не трогается)</td></tr><tr><td><code>unpin{набор}</code> / <code>unpin{host}</code></td><td>Снять закрепление набора или хоста</td></tr></tbody></table></div>
+<p>Перед записью в системный hosts делается резервная копия <code>logs\hosts.bak</code>
+(если её ещё нет). Закрепление в hosts требует администратора; код 3 от
+<code>fastping</code> означает, что движок не запущен (сначала <code>start</code>).</p>
+<h3 id="списки-доменов-и-исключения">Списки доменов и исключения</h3>
+<p>Списки: <code>nekobhod</code> (по умолчанию), <code>games</code>, <code>cloud</code>, <code>youtube</code>, <code>ai</code>, <code>auto</code>.
+Перед правкой файла создаётся <code>.bak</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>add{домен}</code></td><td>Добавить домен в <code>hostlist-nekobhod.txt</code></td></tr><tr><td><code>add{games:домен}</code></td><td>Добавить в <code>hostlist-games.txt</code> (любой список из перечня)</td></tr><tr><td><code>add{a\|b\|c}</code></td><td>Добавить несколько доменов (с префиксом списка у каждого)</td></tr><tr><td><code>del{домен}</code></td><td>Удалить домен из ручных строк всех <code>hostlist-*.txt</code></td></tr><tr><td><code>del{метка}</code></td><td>Удалить домены с такой меткой (например <code>del{vr}</code>)</td></tr><tr><td><code>skip{домен}</code></td><td>Исключить домен из desync (<code>lists\hostlist-exclude.txt</code>)</td></tr><tr><td><code>unskip{домен}</code></td><td>Вернуть домен в обход</td></tr><tr><td><code>skipip{ip\|cidr}</code></td><td>Исключить IP/подсеть из обхода (<code>lists\ipset-exclude.txt</code>)</td></tr><tr><td><code>unskipip{ip\|cidr}</code></td><td>Убрать IP/подсеть из исключений</td></tr><tr><td><code>show{hosts}</code></td><td>Блоки NekoBhod в системном hosts</td></tr><tr><td><code>show{conf}</code></td><td><code>config\nekobhod.conf</code></td></tr><tr><td><code>show{lists}</code></td><td>Сводка по спискам доменов и IP</td></tr><tr><td><code>show{macros}</code> / <code>defs</code></td><td>Пользовательские макросы</td></tr><tr><td><code>show{vars}</code> / <code>vars</code></td><td>Переменные NekoScript</td></tr><tr><td><code>show{log}</code></td><td>Хвост <code>logs\sdk.log</code></td></tr><tr><td><code>show{exclude}</code></td><td><code>hostlist-exclude.txt</code> и <code>ipset-exclude.txt</code></td></tr><tr><td><code>show{games}</code> и др.</td><td>Содержимое конкретного списка (<code>games</code>, <code>cloud</code>, <code>youtube</code>, <code>ai</code>, <code>nekobhod</code>)</td></tr></tbody></table></div>
+<p>Важно про авто-блоки: строки между <code># &gt;&gt;&gt; NekoBhod auto: ...</code> и
+<code># &lt;&lt;&lt; NekoBhod auto: ...</code> принадлежат <code>tools\update-lists.ps1</code>. <code>del</code> их не
+трогает (иначе <code>-Verify</code> покажет «изменён вручную»); если домен есть только в
+авто-блоке, SDK так и скажет. Исключения из <code>autofix</code> (`# --- added by
+autofix ---`) и ручные/SDK-исключения сохраняются при перезаписи файла.</p>
+<h3 id="автофикс-и-обновление-списков">Автофикс и обновление списков</h3>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>autofix{all}</code></td><td>Полный автофикс (<code>tools\autofix.ps1</code>)</td></tr><tr><td><code>autofix{youtube}</code></td><td>Только превью YouTube</td></tr><tr><td><code>autofix{modrinth}</code></td><td>Только Modrinth</td></tr><tr><td><code>autofix{status}</code></td><td>Показать статус автофикса</td></tr><tr><td><code>autofix{log}</code></td><td>Хвост <code>logs\autofix.log</code></td></tr><tr><td><code>autofix{reset}</code></td><td>Сбросить правки автофикса</td></tr><tr><td><code>lists{update}</code></td><td>Обновить списки из источников (Cloudflare, Telegram, Google, CloudFront, Fastly, FlowSeal)</td></tr><tr><td><code>lists{verify}</code></td><td>Проверить хэши и допустимость строк</td></tr><tr><td><code>lists{reset}</code></td><td>Очистить выученный <code>hostlist-auto.txt</code></td></tr></tbody></table></div>
+<h3 id="обновления-и-покрытие-сайтов">Обновления и покрытие сайтов</h3>
+<div class="table-wrap"><table><thead><tr><th>Команда</th><th>Что делает</th></tr></thead><tbody><tr><td><code>update{check}</code></td><td>Проверить NekoBход (по <code>VERSION</code>), zapret2 и TgWsProxy; ничего не скачивает</td></tr><tr><td><code>update{apply}</code></td><td>Проверить обновления и, если есть новая версия приложения, спросить «да/нет» и запустить установку</td></tr><tr><td><code>update{tg}</code></td><td>Обновить TgWsProxy без лишних вопросов</td></tr><tr><td><code>coverage{check}</code></td><td>Проверить, входят ли популярные сервисы в активные списки обхода</td></tr><tr><td><code>coverage{fix}</code></td><td>Дописать недостающие домены в <code>lists\hostlist-auto.txt</code></td></tr><tr><td><code>coverage{домен}</code></td><td>Проверить один домен: <code>coverage{x.com}</code>, <code>coverage{youtube.com}</code></td></tr></tbody></table></div>
+<h2 id="примеры">Примеры</h2>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>&quot;(Приветствие и печать)&quot;
+writehere{privet}
+say + joy{AR1}
+
+&quot;(NekoScript: переменные, ветвление, цикл — блоки построчно)&quot;
+set{site=faceit.com}
+if{$site == faceit.com}
+echo{Faceit!}
+else
+echo{неизвестный сервис}
+end
+repeat{3}
+echo{шаг $i из $n}
+end</code></pre></div>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>&quot;(Посмотреть, что сейчас закреплено)&quot;
+status
+show{hosts}
+
+&quot;(Пинг и оптимизация)&quot;
+ping{games}
+bench{reddit}
+opt{games}
+unpin{games}
+pin{play.cubecraft.net:25565}
+
+&quot;(Проверка сайта)&quot;
+test{https://github.com}
+
+&quot;(Списки и исключения)&quot;
+add{example.com}
+add{games:example.org}
+del{vr}
+skip{ads.example.com}
+unskip{ads.example.com}
+skipip{203.0.113.0/24}
+unskipip{203.0.113.0/24}
+
+&quot;(Макрос)&quot;
+def{hi=writehere{Привет, $1!}} + hi{мир}
+defs
+undef{hi}
+
+&quot;(Скрипт)&quot;
+run{demo.nkb}
+
+&quot;(Обновления и покрытие)&quot;
+update{check}
+coverage{check}
+coverage{faceit.com}</code></pre></div>
+<h2 id="файлы-sdk">Файлы SDK</h2>
+<div class="codeblock"><div class="code-head"><span>text</span></div><pre><code>NekoSDK.exe                 запускатор SDK с иконкой «ящик с котиком» (авто-UAC)
+NekoSDK.bat                 запуск через exe; резервный запуск на PowerShell
+nekobhod-sdk.ico            иконка SDK (несколько размеров, 16–256)
+nekobhod-sdk-icon.png       превью иконки «ящик с котиком»
+tools\nekosdk.cs            исходник NekoSDK.exe (.NET Framework 4.x)
+tools\make-sdk-icon.ps1     генератор иконки SDK (System.Drawing)
+tools\sdk.ps1               консоль и интерпретатор NekoScript
+config\sdk.macros           пользовательские макросы (создаётся при def)
+config\sdk.history          история команд интерактивной консоли
+config\sdk-scripts\*.nkb    скрипты NekoScript, пример demo.nkb
+logs\sdk.log                журнал команд и результатов
+lists\*.bak                 резервные копии списков перед правкой
+logs\hosts.bak              резервная копия hosts перед первой правкой</code></pre></div>
+<h2 id="безопасность-и-откат">Безопасность и откат</h2>
+<ul><li>Все правки списков и hosts обратимы: <code>del</code>, <code>unskip</code>, <code>unskipip</code>, <code>unpin</code> возвращают как было; рядом остаются <code>.bak</code>.</li><li><code>lists\hostlist-exclude.txt</code> и <code>lists\ipset-exclude.txt</code> можно вернуть через <code>unskip</code> / <code>unskipip</code>, либо очистить файл до исходного вида (автофикс допишет своё).</li><li><code>hosts</code> чистится через <code>unpin{}</code> (или <code>[G] → [6]</code>, <code>[D]</code> для Discord); автофиксные строки <code># NekoBhod autofix</code> снимаются пунктом <code>[F] → [3]</code>.</li><li>SDK не переписывает конфиг стратегий <code>config\nekobhod.conf</code> и не трогает авто-блоки списков.</li><li>Не запускайте <code>opt</code>/<code>pin</code> одновременно с другими правками hosts.</li></ul>
+          <hr>
+          <p class="small muted"><a href="docs.html">Документация и FAQ</a> · <a href="sdk.html">SDK и NekoScript</a> · <a href="manual.html">Полное руководство</a> · <a href="download.html">Скачать NekoBход 3.0</a></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="assets/nekobhod-sdk-icon.png" alt="" width="30" height="30">NekoBход</div>
+          <p>Портативный обход DPI для Windows на базе zapret2 / winws2 и WinDivert.
+            Установщик, портативная версия, SDK с языком NekoScript и подробная документация.</p>
+          <p class="small">Это не VPN. Используйте на свой риск и соблюдайте законодательство своей страны.</p>
+        </div>
+        <div>
+          <h3>Разделы</h3>
+          <ul>
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="features.html">Возможности</a></li>
+            <li><a href="sdk.html">SDK и NekoScript</a></li>
+            <li><a href="docs.html">Документация</a></li>
+            <li><a href="download.html">Скачать</a></li>
+            <li><a href="versions.html">История версий</a></li>
+            <li><a href="requirements.html">Требования</a></li>
+          </ul>
+        </div>
+        <div>
+                    <h3>Проект</h3>
+          <ul>
+            <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
+            <li><a href="versions.html">Релизы и версии</a></li>
+            <li><a href="manual.html">Полное руководство</a></li>
+            <li><a href="sdk-manual.html">Руководство SDK</a></li>
+            <li><a href="third-party.html">Сторонние компоненты</a></li>
+            <li><a href="license.html">Лицензия MIT</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NekoBход · автор wyou25f</span>
+        <span>Windows 7 SP1–11 x64 · .NET Framework 4.x · PowerShell 5.1</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 # окружения NEKO_SDK_EXEC, чтобы кавычки комментариев "(...)" не терялись.
 if (-not $Exec -and $env:NEKO_SDK_EXEC) { $Exec = [string]$env:NEKO_SDK_EXEC }
 
-# NekoBhod SDK v2.9 — консоль тонкой настройки и язык NekoScript.
+# NekoBhod SDK v3.0 — консоль тонкой настройки и язык NekoScript.
 #
 # NekoScript: команда{аргумент}, например writehere{privet}, del{vr}.
 # Последовательности: + ; и " - " (вне фигурных скобок).
@@ -27,16 +27,20 @@ $fastping = Join-Path $PSScriptRoot 'fastping.ps1'
 $latency = Join-Path $PSScriptRoot 'latency.ps1'
 $autofix = Join-Path $PSScriptRoot 'autofix.ps1'
 $updLists = Join-Path $PSScriptRoot 'update-lists.ps1'
+$updApp = Join-Path $PSScriptRoot 'update.ps1'
+$coverage = Join-Path $PSScriptRoot 'coverage.ps1'
+$nkb = Join-Path $PSScriptRoot 'nkb.exe'
 $listsDir = Join-Path $root 'lists'
 $configDir = Join-Path $root 'config'
 $logsDir = Join-Path $root 'logs'
 $macrosFile = Join-Path $configDir 'sdk.macros'
+$histFile = Join-Path $configDir 'sdk.history'
 $logFile = Join-Path $logsDir 'sdk.log'
 $hostsPath = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
 $excludeHostFile = Join-Path $listsDir 'hostlist-exclude.txt'
 $excludeIpFile = Join-Path $listsDir 'ipset-exclude.txt'
 $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
-$script:Version = '2.9'
+$script:Version = '3.0'
 $script:utf8 = New-Object Text.UTF8Encoding($false)
 $script:macros = @{}
 $script:vars = @{}
@@ -66,7 +70,7 @@ $script:CoreVerbs = @(
     'help', 'ver', 'version', 'about', 'status', 'start', 'stop', 'restart',
     'ping', 'test', 'opt', 'apply', 'bench', 'pin', 'unpin', 'unopt', 'remove',
     'add', 'del', 'skip', 'unskip', 'skipip', 'unskipip', 'show', 'autofix',
-    'lists', 'run', 'writehere', 'say', 'echo', 'print', 'clear', 'cls',
+    'lists', 'update', 'coverage', 'run', 'writehere', 'say', 'echo', 'print', 'clear', 'cls',
     'exit', 'quit', 'q', 'def', 'undef', 'defs', 'macros',
     'set', 'let', 'unset', 'vars', 'fail', 'error', 'assert',
     'if', 'elseif', 'elif', 'else', 'end', 'repeat', 'break', 'continue',
@@ -1031,6 +1035,65 @@ function Invoke-AutofixCmd([string]$raw) {
     }
 }
 
+function Invoke-UpdateCmd([string]$raw) {
+    if (-not (Test-Path -LiteralPath $updApp)) { Write-Err 'не найден tools\update.ps1'; $script:LastOk = $false; return }
+    $a = if ($null -eq $raw) { '' } else { $raw.Trim().ToLowerInvariant() }
+    switch ($a) {
+        { $_ -in @('', 'check') } {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $updApp -Check
+            $rc = $LASTEXITCODE
+            if ($rc -eq 0) { Write-Ok 'обновлений нет' }
+            elseif ($rc -eq 10) { Write-Warn 'доступна новая версия NekoBход: update{apply} или [U] в меню' }
+            elseif ($rc -eq 11) { Write-Warn 'доступна новая версия TgWsProxy: update{tg} или [T] -> [1]' }
+            elseif ($rc -eq 2) { Write-Err 'не удалось связаться с GitHub'; $script:LastOk = $false; return }
+            $script:LastOk = $true
+        }
+        { $_ -in @('apply', 'app', 'all') } {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $updApp
+            $rc = $LASTEXITCODE
+            if ($rc -eq 20) { Write-Ok 'установщик NekoBход запущен'; $script:ShouldExit = $true }
+            $script:LastOk = ($rc -eq 0 -or $rc -eq 20)
+        }
+        { $_ -in @('tg', 'tgwsproxy', 'engine') } {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $updApp -Apply
+            $script:LastOk = ($LASTEXITCODE -eq 0)
+        }
+        default {
+            Write-Err ('неизвестный аргумент update: ' + $a + ' (check|apply|tg)')
+            $script:LastOk = $false
+        }
+    }
+}
+
+function Invoke-CoverageCmd([string]$raw) {
+    if (-not (Test-Path -LiteralPath $coverage)) { Write-Err 'не найден tools\coverage.ps1'; $script:LastOk = $false; return }
+    $a = if ($null -eq $raw) { '' } else { $raw.Trim().ToLowerInvariant() }
+    if ($a -in @('', 'check', 'status')) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $coverage
+        $rc = $LASTEXITCODE
+        if ($rc -eq 0) { Write-Ok 'все ключевые сайты в обходе' }
+        elseif ($rc -eq 1) { Write-Warn 'есть сайты без покрытия или исключённые: coverage{fix} добавит их в hostlist-auto' }
+        $script:LastOk = ($rc -eq 0)
+        return
+    }
+    if ($a -in @('fix', 'apply')) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $coverage -Fix
+        $rc = $LASTEXITCODE
+        $script:LastOk = ($rc -eq 0)
+        return
+    }
+    if ($a -notmatch '^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$' -and $a -notmatch '^\d{1,3}(\.\d{1,3}){3}$') {
+        Write-Err ('неизвестный аргумент coverage: ' + $a + ' (check|fix|домен)')
+        $script:LastOk = $false
+        return
+    }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $coverage -Domain $a
+    $rc = $LASTEXITCODE
+    if ($rc -eq 0) { Write-Ok ($a + ' в обходе') }
+    else { Write-Warn ($a + ' не в обходе или исключён: coverage{fix} добавит в hostlist-auto') }
+    $script:LastOk = ($rc -eq 0)
+}
+
 function Invoke-ListsCmd([string]$raw) {
     if (-not (Test-Path -LiteralPath $updLists)) { Write-Err 'не найден tools\update-lists.ps1'; $script:LastOk = $false; return }
     $a = if ($null -eq $raw) { '' } else { $raw.Trim().ToLowerInvariant() }
@@ -1254,6 +1317,8 @@ $script:CmdHelp = [ordered]@{
     'show'      = @('show{что}', 'показать hosts-блоки, конфиг, списки, макросы, журнал', 'Что: hosts, conf, lists, macros, log, exclude, а также games/cloud/youtube/ai/nekobhod', 'Пример: show{hosts}')
     'autofix'   = @('autofix{all|youtube|modrinth|status|log|reset}', 'запустить автофикс или его часть', 'Примеры: autofix{youtube}, autofix{log}')
     'lists'     = @('lists{update|verify|reset}', 'обновить, проверить или сбросить списки (FlowSeal/Cloudflare/...)', 'Пример: lists{verify}')
+    'update'    = @('update{check|apply|tg}', 'проверить обновления NekoBход, zapret2 и TgWsProxy', 'check — только проверить; apply — скачать установщик (вопрос да/нет); tg — обновить TgWsProxy', 'Примеры: update{check}, update{apply}')
+    'coverage'  = @('coverage{check|fix|домен}', 'покрытие сайтов: входят ли домены в активные списки обхода', 'fix — дописать недостающие в lists\hostlist-auto.txt', 'Примеры: coverage{check}, coverage{youtube.com}, coverage{fix}')
     'run'       = @('run{файл}', 'выполнить скрипт NekoScript .nkb (config\sdk-scripts\, config\, корень)', 'Пример: run{demo.nkb}')
     'def'       = @('def{имя=команды}', 'создать макрос NekoScript (хранится в config\sdk.macros)', 'Подстановки: $1..$9 — аргументы через |, $* — все аргументы.', 'Пример: def{hi=writehere{Привет, $1!}}')
     'undef'     = @('undef{имя}', 'удалить макрос', 'Пример: undef{hi}')
@@ -1348,7 +1413,8 @@ function Show-Banner {
     Write-Host ''
     Write-Host ('   /\_/\    NekoBhod SDK v' + $script:Version + ' · NekoScript') -ForegroundColor Magenta
     Write-Host '  ( o.o )   тонкая настройка: hosts, списки, пинг, макросы, скрипты' -ForegroundColor White
-    Write-Host '   > ^ <    help · echo{faceit.com} · say + joy{AR1} · "(комментарий)"' -ForegroundColor DarkGray
+    Write-Host '   > ^ <    help · echo{faceit.com} · update{check} · coverage{fix} · "(комментарий)"' -ForegroundColor DarkGray
+    Write-Host '            стрелки — история, Tab — подсказка команды' -ForegroundColor DarkGray
     Write-Host ''
     if (-not (Test-Admin)) {
         Write-Host '  Режим без прав администратора: просмотр, списки, макросы и NekoScript доступны,' -ForegroundColor Yellow
@@ -1629,6 +1695,8 @@ function Invoke-Segment([string]$seg, [int]$depth = 0) {
             'show' { Show-Target $rawArgs; return }
             'autofix' { Invoke-AutofixCmd $rawArgs; return }
             'lists' { Invoke-ListsCmd $rawArgs; return }
+            'update' { Invoke-UpdateCmd $rawArgs; return }
+            'coverage' { Invoke-CoverageCmd $rawArgs; return }
             'run' { Invoke-ScriptFile $rawArgs; return }
             { $_ -in @('writehere', 'say', 'echo', 'print') } { Write-Say $verb $rawArgs; return }
             'joy' {
@@ -1767,6 +1835,54 @@ function Write-ContinuePrompt {
     Write-Host '   ... ' -NoNewline -ForegroundColor DarkGray
 }
 
+# ------------------------------------------------------------------ ввод строки с историей
+
+$script:SuggestFile = Join-Path ([IO.Path]::GetTempPath()) ('nekobhod-sdk-suggest-' + $PID + '.txt')
+$script:UiLine = $false
+try {
+    if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and (Test-Path -LiteralPath $nkb)) {
+        & $nkb ui check 2>$null
+        if ($LASTEXITCODE -eq 0) { $script:UiLine = $true }
+    }
+} catch { $script:UiLine = $false }
+
+function Update-SdkSuggestions([bool]$cont) {
+    if ($cont) { return }
+    $items = New-Object System.Collections.Generic.List[string]
+    foreach ($v in $script:CoreVerbs) { if (-not $items.Contains($v)) { $items.Add($v) } }
+    foreach ($k in ($script:macros.Keys | Sort-Object)) { if (-not $items.Contains($k)) { $items.Add($k) } }
+    foreach ($x in @('help{language}', 'help{update}', 'help{coverage}', 'help{autofix}', 'echo{', 'say{', 'writehere{', 'set{', 'if{', 'repeat{', 'run{', 'ping{key}', 'ping{games}', 'autofix{status}', 'autofix{youtube}', 'lists{verify}', 'update{check}', 'update{apply}', 'coverage{check}', 'coverage{fix}')) {
+        if (-not $items.Contains($x)) { $items.Add($x) }
+    }
+    try { [IO.File]::WriteAllLines($script:SuggestFile, $items.ToArray(), $script:utf8) } catch { }
+}
+
+# Редактор строки: стрелки — история, Tab — подсказка, Esc — отмена строки.
+# Если VT/консоль недоступны, автоматически переключается на обычный ReadLine.
+function Read-SdkLine([bool]$cont) {
+    if ($script:UiLine) {
+        $out = Join-Path ([IO.Path]::GetTempPath()) ('nekobhod-sdk-line-' + $PID + '.txt')
+        try { if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue } } catch { }
+        $prompt = if ($cont) { '   ... ' } else { 'nekob@sdk> ' }
+        Update-SdkSuggestions $cont
+        $sug = if ($cont) { '' } else { $script:SuggestFile }
+        & $nkb ui line $prompt $histFile $out $sug
+        $rc = $LASTEXITCODE
+        if ($rc -eq 0) {
+            try {
+                $v = [IO.File]::ReadAllText($out, [Text.Encoding]::UTF8)
+                try { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue } catch { }
+                return $v.TrimEnd([char[]]"`r`n")
+            } catch { }
+        }
+        try { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue } catch { }
+        if ($rc -eq 4) { Write-Host ''; return '' }
+        $script:UiLine = $false
+    }
+    if ($cont) { Write-ContinuePrompt } else { Write-Prompt }
+    try { return [Console]::In.ReadLine() } catch { return $null }
+}
+
 # ------------------------------------------------------------------ запуск
 
 Load-Macros
@@ -1779,9 +1895,7 @@ if ($Exec) {
 if (-not $NoBanner) { Show-Banner }
 
 while (-not $script:ShouldExit) {
-    if ($script:InteractiveBlock.Count -gt 0) { Write-ContinuePrompt } else { Write-Prompt }
-    $line = $null
-    try { $line = [Console]::In.ReadLine() } catch { $line = $null }
+    $line = Read-SdkLine ($script:InteractiveBlock.Count -gt 0)
     if ($null -eq $line) { Write-Host ''; break }
     $t = $line.Trim()
     if (-not $t) { continue }

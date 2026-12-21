@@ -163,11 +163,17 @@ $miTg = New-Object Windows.Forms.ToolStripMenuItem('Telegram: проверяю..
 $miTgWeb = New-Object Windows.Forms.ToolStripMenuItem('Telegram Web в браузере')
 [void]$menu.Items.Add($miTgWeb)
 [void]$menu.Items.Add((New-Object Windows.Forms.ToolStripSeparator))
+$miPing = New-Object Windows.Forms.ToolStripMenuItem('Пинг ключевых сайтов (TCP RTT)')
+$miSpeed = New-Object Windows.Forms.ToolStripMenuItem('Замер скорости и стратегий')
 $miGames = New-Object Windows.Forms.ToolStripMenuItem('Игры: пинг до серверов')
-$miLat = New-Object Windows.Forms.ToolStripMenuItem('Пинг: где тормозит')
+$miLat = New-Object Windows.Forms.ToolStripMenuItem('Пинг: где тормозит (DNS/TCP/TLS)')
+$miCoverage = New-Object Windows.Forms.ToolStripMenuItem('Покрытие сайтов (что в обходе)')
 $miUpd = New-Object Windows.Forms.ToolStripMenuItem('Проверить обновления')
+[void]$menu.Items.Add($miPing)
+[void]$menu.Items.Add($miSpeed)
 [void]$menu.Items.Add($miGames)
 [void]$menu.Items.Add($miLat)
+[void]$menu.Items.Add($miCoverage)
 [void]$menu.Items.Add($miUpd)
 [void]$menu.Items.Add((New-Object Windows.Forms.ToolStripSeparator))
 $miMenu = New-Object Windows.Forms.ToolStripMenuItem('Открыть меню NekoBход')
@@ -236,8 +242,16 @@ $miTgWeb.Add_Click({
     }
 })
 
+$miPing.Add_Click({
+    $nkbExe = Join-Path $root 'tools\nkb.exe'
+    if (Test-Path -LiteralPath $nkbExe) {
+        Start-Process -FilePath $env:ComSpec -ArgumentList ('/k ""{0}" ping' -f $nkbExe)
+    }
+})
+$miSpeed.Add_Click({ Open-ConsoleScript (Join-Path $root 'tools\speedtest.ps1') '' })
 $miGames.Add_Click({ Open-ConsoleScript (Join-Path $root 'tools\games.ps1') '-Ping' })
 $miLat.Add_Click({ Open-ConsoleScript (Join-Path $root 'tools\latency.ps1') '-Set key' })
+$miCoverage.Add_Click({ Open-ConsoleScript (Join-Path $root 'tools\coverage.ps1') '' })
 $miUpd.Add_Click({ Open-ConsoleScript (Join-Path $root 'tools\update.ps1') '' })
 
 $miMenu.Add_Click({ Start-Process -FilePath $bat })

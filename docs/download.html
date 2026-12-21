@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Скачать NekoBход 2.9 — установщик и портативная версия</title>
-  <meta name="description" content="Скачать NekoBход 2.9 для Windows 7 SP1–11 x64: установщик NekoBhod-Setup.exe со всеми компонентами или портативный архив nekobhod.zip. Требования и инструкция по установке.">
+  <title>Скачать NekoBход 3.0 — установщик и портативная версия</title>
+  <meta name="description" content="Скачать NekoBход 3.0 для Windows 7 SP1–11 x64: установщик NekoBhod-Setup.exe со всеми компонентами или портативный архив nekobhod.zip. Требования и инструкция по установке.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Скачать NekoBход 2.9">
+  <meta property="og:title" content="Скачать NekoBход 3.0">
   <meta property="og:description" content="Установщик со всеми компонентами или портативный ZIP. Windows 7 SP1–11 x64.">
   <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
   <meta name="theme-color" content="#ffffff">
@@ -45,9 +45,10 @@
     <section class="page-head">
       <div class="container">
         <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Скачать</div>
-        <h1>Скачать NekoBход 2.9</h1>
-        <p class="lead">Актуальная версия для Windows 7 SP1–11 x64. Установщик уже содержит все компоненты:
-          движок zapret2, драйвер WinDivert, списки, NekoBход SDK с языком NekoScript и документацию.</p>
+        <h1>Скачать NekoBход 3.0</h1>
+        <p class="lead">Актуальная версия 3.0 для Windows 7 SP1–11 x64. Установщик уже содержит все компоненты:
+          движок zapret2, драйвер WinDivert, списки, NekoBход SDK с языком NekoScript и документацию.
+          При запуске программа сама проверяет новую версию и спрашивает «Скачать? да/нет».</p>
       </div>
     </section>
 
@@ -58,7 +59,7 @@
             <span class="tag">Рекомендуется</span>
             <img class="setup-icon" src="assets/nekobhod-setup-icon.png" alt="" width="64" height="64">
             <h2>Установщик</h2>
-            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,3 МБ (2 371 584 байт) · Windows 7 SP1–11 x64</p>
+            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,26 МБ (2 373 120 байт) · Windows 7 SP1–11 x64</p>
             <p>Красивый мастер установки со всеми компонентами и программой внутри. Создаёт ярлыки
               «NekoBход» и «NekoBход SDK», добавляет запись удаления и при желании сразу запускает программу.</p>
             <ul>
@@ -69,35 +70,39 @@
               <li>Если .NET Framework 4.x нет, установщик предложит скачать и поставить .NET Framework 4.8
                 (нужны интернет и права администратора).</li>
               <li>Удаление — через «Программы и компоненты» или «Установка и удаление программ».</li>
-              <li>Тихий режим для скриптов: <code>NekoBhod-Setup.exe /S</code>.</li>
+              <li>Тихий режим для скриптов: <code>NekoBhod-Setup.exe /S</code> или <code>/S /D=папка</code>.</li>
             </ul>
-            <a class="btn btn-primary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/NekoBhod-Setup.exe">
+            <a class="btn btn-primary btn-lg" href="download/NekoBhod-Setup.exe">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
               Скачать установщик
             </a>
             <div class="hash-box">
-              SHA-256 установщика:<br><code>36B75FFD9092BC899CFAA734BD1F1041698BE05F501FEA5D162FA3BD000EF5EB</code>
+              SHA-256 установщика:<br><code>9736922CC0097175251699701825740CCBBA4F1D4D8E84B733F3EA6BEF5DFC52</code>
             </div>
           </article>
 
           <article class="download-card">
             <h2>Портативная версия</h2>
-            <p class="file-meta"><code>nekobhod.zip</code> · ~2,2 МБ · без установки</p>
+            <p class="file-meta"><code>nekobhod.zip</code> · 2,09 МБ (2 187 349 байт) · без установки</p>
             <p>Полный архив со всеми компонентами, SDK и документацией. Распакуйте <strong>целиком</strong>
               в обычную папку, например <code>C:\NekoBход</code>, и запустите <code>NekoBход.exe</code>.
               Не запускайте прямо из ZIP.</p>
             <ul>
               <li>Ничего не пишет в реестр и не создаёт ярлыков.</li>
               <li>Удобно носить с собой или держать несколько копий с разными настройками.</li>
-              <li>Обновление — распаковать новую версию в новую папку и перенести <code>config</code> и <code>lists</code>.</li>
+              <li>Обновление — распаковать новую версию в новую папку и перенести <code>config</code> и <code>lists</code>; установщик умеет обновляться сам.</li>
               <li>Для Windows 7 и ARM64 внутри есть отдельные установщики драйвера.</li>
             </ul>
-            <a class="btn btn-secondary btn-lg" href="https://github.com/wyou25f/nekoobhod/releases/latest/download/nekobhod.zip">
+            <a class="btn btn-secondary btn-lg" href="download/nekobhod.zip">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
               Скачать nekobhod.zip
             </a>
-            <p class="small muted" style="margin-top:16px">Все релизы и исходники — на
-              <a href="https://github.com/wyou25f/nekoobhod/releases">GitHub Releases</a>.</p>
+            <div class="hash-box">
+              SHA-256 архива:<br><code>C8BD8AC860DF1F42F5DAF39B64B427DF56016ED1FCA838FFAA7837B17C41EDF0</code>
+            </div>
+            <p class="small muted" style="margin-top:16px">Все версии, размеры и хэши — на странице
+              <a href="versions.html">«Версии»</a>, исходники — на <a href="https://github.com/wyou25f/nekoobhod">GitHub</a>.
+              Загрузки на сайте свои, переходить на GitHub не обязательно.</p>
           </article>
         </div>
 
@@ -127,14 +132,16 @@
           <div class="step">
             <div class="step-num">02</div>
             <h3>Включите обход</h3>
-            <p>Нажмите <code>[1] Запустить обход</code>. При первом запуске идёт автоподбор стратегии
-              (1–3 минуты) и замер скорости — дальше всё запускается быстро.</p>
+            <p>Выберите стрелками <code>[1] Запустить обход</code> и нажмите Enter (или сразу нажмите
+              <code>1</code>). При первом запуске идёт автоподбор стратегии (1–3 минуты) и замер скорости —
+              дальше всё запускается быстро.</p>
           </div>
           <div class="step">
             <div class="step-num">03</div>
             <h3>Проверьте сайты</h3>
-            <p>Пункт <code>[5]</code> проверяет реальные HTTPS-запросы. Если вкладка не открылась — закройте
-              её и откройте заново. SDK запускается ярлыком <code>NekoBход SDK</code>.</p>
+            <p>Пункт <code>[5]</code> проверяет реальные HTTPS-запросы, <code>[C]</code> — покрытие сайтов,
+              <code>[4]</code> — честный TCP RTT-пинг. Если вкладка не открылась — закройте её и откройте заново.
+              SDK запускается ярлыком <code>NekoBход SDK</code>.</p>
           </div>
         </div>
       </div>
@@ -152,7 +159,7 @@
               <li><strong>Компоненты:</strong> .NET Framework 4.x (установщик сам предложит .NET 4.8, если
                 его нет) и PowerShell 5.1. На Windows 8 и новее .NET 4.x уже входит в систему; на чистой
                 Windows 7 SP1 дополнительно нужен WMF 5.1 для PowerShell 5.1.</li>
-              <li><strong>Место:</strong> около 6 МБ на диске.</li>
+              <li><strong>Место:</strong> около 6 МБ на диске; установщик и архив — 2,1–2,3 МБ.</li>
               <li><strong>ARM64:</strong> Windows 11 ARM64 — только через x64-эмуляцию и <code>arm64\install-arm64.bat</code>.</li>
             </ul>
             <a class="btn btn-secondary btn-sm" href="requirements.html">Подробные требования →</a>
@@ -160,7 +167,10 @@
           <div>
             <h2>Обновление и удаление</h2>
             <ul>
-              <li><strong>Установщик:</strong> просто запустите новый <code>NekoBhod-Setup.exe</code> —
+              <li><strong>Автообновление:</strong> при запуске NekoBход раз в сутки сверяет версию с GitHub
+                (запасной манифест — <a href="version.json"><code>version.json</code></a> на сайте) и при новой версии
+                спрашивает «Скачать? да/нет», затем запускает установщик. Вручную — пункт <code>[U]</code> в меню или трее.</li>
+              <li><strong>Установщик:</strong> можно просто запустить новый <code>NekoBhod-Setup.exe</code> —
                 он установит файлы поверх. Настройки, макросы SDK, списки и журналы в папке установки сохраняются,
                 если не удалять папку вручную.</li>
               <li><strong>Портативно:</strong> распакуйте новую версию и перенесите свою папку <code>config</code>
@@ -187,7 +197,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Что внутри установщика</h2>
-          <p>Все компоненты программы уже в одном файле. На чистой Windows 7 установщик дополнительно
+          <p>Все компоненты программы версии 3.0 уже в одном файле. На чистой Windows 7 установщик дополнительно
             поможет поставить .NET Framework 4.8, без которого не запустятся лаунчер и SDK.</p>
         </div>
         <div class="grid grid-3">
@@ -235,14 +245,14 @@
           </ul>
         </div>
         <div>
-          <h3>Проект</h3>
+                    <h3>Проект</h3>
           <ul>
             <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+            <li><a href="versions.html">Релизы и версии</a></li>
+            <li><a href="manual.html">Полное руководство</a></li>
+            <li><a href="sdk-manual.html">Руководство SDK</a></li>
+            <li><a href="third-party.html">Сторонние компоненты</a></li>
+            <li><a href="license.html">Лицензия MIT</a></li>
           </ul>
         </div>
       </div>

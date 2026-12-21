@@ -80,7 +80,7 @@
                 скачать и поставить .NET Framework 4.8.</li>
               <li><strong>PowerShell 5.1</strong> — для меню, скриптов и SDK. На Windows 7 SP1 ставится
                 отдельно через Windows Management Framework 5.1 (WMF 5.1) после .NET Framework 4.x.</li>
-              <li><strong>Место на диске:</strong> около 6 МБ; установщик и портативный архив — около 2 МБ.</li>
+              <li><strong>Место на диске:</strong> около 6 МБ; установщик и портативный архив — 2,1–2,3 МБ.</li>
               <li>Сторонние модули, Node.js и Python не требуются. <code>curl.exe</code> из Windows 10/11 используется для проверок; TgWsProxy и Wrangler скачиваются только по желанию для Telegram.</li>
             </ul>
           </article>
@@ -125,6 +125,15 @@
               <code>NekoBhod-Setup.exe</code> снова.</p>
           </div>
         </div>
+        <div class="callout mint" style="margin-top:18px">
+          <div>
+            <strong>Обновления и работа без VT</strong>
+            <p>При запуске NekoBход раз в сутки сверяет версию из <code>VERSION</code> с GitHub (запасной манифест —
+              <code>version.json</code> на сайте) и при новой версии спрашивает «Скачать? да/нет». Без согласия
+              ничего не скачивается. На Windows 7 без VT меню автоматически становится текстовым, а SDK — обычным
+              <code>ReadLine</code>; функциональность сохраняется полностью.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -161,7 +170,8 @@
           <div class="card card-soft">
             <h3>Лицензии сторонних компонентов</h3>
             <p>zapret2 — MIT, WinDivert — LGPL-3.0, Cygwin — GPL-2.0 с исключениями, TgWsProxy и Wrangler — MIT.
-              Тексты лежат в <code>LICENSE-*.txt</code>, состав и ссылки — в <code>THIRD-PARTY.md</code>.</p>
+              Тексты лежат в <code>LICENSE-*.txt</code>, состав и ссылки — в <a href="third-party.html">сторонних
+              компонентах</a> и <a href="license.html">лицензии</a>.</p>
           </div>
           <div class="card card-soft">
             <h3>Ответственность</h3>
@@ -171,7 +181,7 @@
           </div>
         </div>
         <div class="btn-row" style="margin-top:26px">
-          <a class="btn btn-primary" href="download.html">Скачать NekoBход</a>
+          <a class="btn btn-primary" href="download.html">Скачать NekoBход 3.0</a>
           <a class="btn btn-secondary" href="docs.html">Если что-то не работает</a>
         </div>
       </div>
@@ -200,14 +210,14 @@
           </ul>
         </div>
         <div>
-          <h3>Проект</h3>
+                    <h3>Проект</h3>
           <ul>
             <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+            <li><a href="versions.html">Релизы и версии</a></li>
+            <li><a href="manual.html">Полное руководство</a></li>
+            <li><a href="sdk-manual.html">Руководство SDK</a></li>
+            <li><a href="third-party.html">Сторонние компоненты</a></li>
+            <li><a href="license.html">Лицензия MIT</a></li>
           </ul>
         </div>
       </div>

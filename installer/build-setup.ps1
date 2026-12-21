@@ -38,6 +38,8 @@ function Test-PayloadExcluded([string]$rel) {
     if ($r -eq 'NekoBhod-Setup.exe') { return $true }
     if ($r -match '^installer/') { return $true }
     if ($r -match '^docs/(.+\.html|\.nojekyll|robots\.txt|sitemap\.xml|assets/)') { return $true }
+    if ($r -match '^docs/download/') { return $true }
+    if ($r -eq 'docs/version.json') { return $true }
     if ($r -match '(^|/)(Thumbs\.db|desktop\.ini)$') { return $true }
     if ($r -match '\.(bak|state|log|winpid|pid|traypid)$') { return $true }
     if ($r -eq 'config/sdk.macros') { return $true }
@@ -124,8 +126,8 @@ try {
 1 24 "$(ConvertTo-RcPath $manifest)"
 101 RCDATA "$(ConvertTo-RcPath $core)"
 1 VERSIONINFO
-FILEVERSION 2,9,0,0
-PRODUCTVERSION 2,9,0,0
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -138,11 +140,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "NekoBход"
       VALUE "FileDescription", "Установщик NekoBход"
-      VALUE "FileVersion", "2.9.0.0"
+      VALUE "FileVersion", "3.0.0.0"
       VALUE "InternalName", "NekoBhod-Setup"
       VALUE "OriginalFilename", "NekoBhod-Setup.exe"
       VALUE "ProductName", "NekoBход"
-      VALUE "ProductVersion", "2.9"
+      VALUE "ProductVersion", "3.0"
     END
   END
   BLOCK "VarFileInfo"

@@ -7,3 +7,9 @@
 # example.com
 #
 # Строки, добавленные движком, начинаются с этого места.
+
+# --- coverage fix 2026-12-20 10:51 ---
+w.wiki
+spotifycdn.com
+claude.ai
+anthropic.com

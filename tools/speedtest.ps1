@@ -1,4 +1,4 @@
-param([switch]$Elevated)
+﻿param([switch]$Elevated)
 
 # NekoBход speedtest.
 #
@@ -138,7 +138,10 @@ $urls = @(
     @{ n = 'Steam';     u = 'https://store.steampowered.com' },
     @{ n = 'Modrinth';  u = 'https://modrinth.com' },
     @{ n = 'CurseForge'; u = 'https://www.curseforge.com' },
-    @{ n = 'Wikipedia'; u = 'https://www.wikipedia.org' }
+    @{ n = 'Wikipedia'; u = 'https://www.wikipedia.org' },
+    @{ n = 'Reddit';    u = 'https://www.reddit.com' },
+    @{ n = 'Google';    u = 'https://www.google.com/generate_204' },
+    @{ n = 'Cloudflare'; u = 'https://1.1.1.1/cdn-cgi/trace' }
 )
 
 function Replace-Repeats([string]$text, [int]$n) {
@@ -193,12 +196,13 @@ $report.Add("NekoBход speedtest $stamp")
 $report.Add("Sites: $($urls.Count)")
 
 Write-Host ''
-Write-Host '  Testing strategies (about 1-3 minutes)...'
+Write-Host '  Подбор стратегии: рукопожатие + тёплый ответ, 1-3 минуты...'
 Write-Host ''
-Write-Host ('    {0,-16} {1,9} {2,8}   {3}' -f 'candidate', 'handshake', 'warm', 'availability')
-Write-Host ('    {0,-16} {1,9} {2,8}   {3}' -f '---------', '---------', '----', '------------')
+Write-Host ('    {0,-16} {1,10} {2,8} {3,8}   {4}' -f 'вариант', 'рукопожатие', 'тёплый', 'итог', 'доступность')
+Write-Host ('    {0,-16} {1,10} {2,8} {3,8}   {4}' -f '---------', '---------', '----', '----', '------------')
 
 $results = @()
+$maxFails = [int][math]::Max(3, [math]::Ceiling($urls.Count / 4))
 foreach ($c in $candidates) {
     Stop-OwnEngines
     [IO.File]::WriteAllText($probeConf, $c.text, (New-Object Text.UTF8Encoding($false)))
@@ -239,17 +243,24 @@ foreach ($c in $candidates) {
     $details = New-Object System.Collections.Generic.List[string]
 
     foreach ($item in $urls) {
+        # До 3 попыток на холодное соединение и 2 на тёплое: одиночный
+        # таймаут не должен превращаться в ложный отказ варианта.
         $best = $null
-        for ($try = 0; $try -lt 2; $try++) {
+        for ($try = 0; $try -lt 3; $try++) {
             $m = Measure-Cold $item.u
-            if ($m.ok -and (-not $best -or $m.app -lt $best.app)) { $best = $m }
-            if ($best) { break }
+            if ($m.ok) { $best = $m; break }
+            Start-Sleep -Milliseconds 120
         }
-        $w = Measure-Warm $item.u
+        $w = $null
+        for ($wt = 0; $wt -lt 2; $wt++) {
+            $w = Measure-Warm $item.u
+            if ($w.ok) { break }
+            Start-Sleep -Milliseconds 100
+        }
         if (-not $best -or -not $w.ok) {
             $fails++
             $details.Add(('{0}=FAIL' -f $item.n))
-            if ($fails -ge 2) { break }
+            if ($fails -ge $maxFails) { break }
             continue
         }
         $appSum += $best.app
@@ -259,7 +270,7 @@ foreach ($c in $candidates) {
     }
 
     Stop-OwnEngines
-    if ($fails -ge 2 -or $count -eq 0) {
+    if ($count -eq 0) {
         $report.Add(("candidate {0}: failed" -f $c.name))
         Write-Host ("    {0,-16} FAILED" -f $c.name)
         continue
@@ -267,13 +278,16 @@ foreach ($c in $candidates) {
 
     $app = [int]($appSum / $count)
     $warm = [int]($warmSum / $count)
+    # Совокупный критерий: рукопожатие (новое соединение) + тёплый ответ
+    # (повторный запрос на открытом соединении). Меньше — лучше.
+    $score = $app + $warm
     $results += [pscustomobject]@{
         name = $c.name; text = $c.text; fails = $fails
-        app = $app; warm = $warm; count = $count
+        app = $app; warm = $warm; score = $score; count = $count
     }
-    $report.Add(("candidate {0}: handshake={1} ms warm={2} ms ok={3}/{4} fail={5}" -f $c.name, $app, $warm, $count, $urls.Count, $fails))
+    $report.Add(("candidate {0}: handshake={1} ms warm={2} ms score={3} ms ok={4}/{5} fail={6}" -f $c.name, $app, $warm, $score, $count, $urls.Count, $fails))
     $report.Add(('  ' + ($details -join ' ')))
-    Write-Host ('    {0,-16} {1,7} ms {2,5} ms   ok {3}/{4}' -f $c.name, $app, $warm, $count, $urls.Count)
+    Write-Host ('    {0,-16} {1,7} мс {2,5} мс {3,5} мс   ок {4}/{5}' -f $c.name, $app, $warm, $score, $count, $urls.Count)
 }
 
 Stop-OwnEngines
@@ -283,39 +297,41 @@ if ($results.Count -eq 0) {
     $report.Add('RESULT: no candidate started; config unchanged')
     [IO.File]::WriteAllLines($reportPath, $report, (New-Object Text.UTF8Encoding($false)))
     Write-Host ''
-    Write-Host '  No candidate started. Config unchanged.'
+    Write-Host '  Ни один вариант не запустился. Конфиг не изменён.'
     exit 1
 }
 
 $baseline = $results | Where-Object { $_.name -eq 'current' } | Select-Object -First 1
 $minFails = ($results | Measure-Object -Property fails -Minimum).Minimum
-$best = $results | Where-Object { $_.fails -eq $minFails } | Sort-Object app | Select-Object -First 1
+$best = $results | Where-Object { $_.fails -eq $minFails } | Sort-Object score | Select-Object -First 1
 
 if ($baseline) {
-    $report.Add(('baseline handshake={0} ms warm={1} ms' -f $baseline.app, $baseline.warm))
+    $report.Add(('baseline handshake={0} ms warm={1} ms score={2} ms fails={3}' -f $baseline.app, $baseline.warm, $baseline.score, $baseline.fails))
 } else {
     $report.Add('baseline: failed')
 }
-$report.Add(('winner handshake={0} ms warm={1} ms ({2})' -f $best.app, $best.warm, $best.name))
+$report.Add(('winner handshake={0} ms warm={1} ms score={2} ms fails={3} ({4})' -f $best.app, $best.warm, $best.score, $best.fails, $best.name))
 
 $keep = $false
 if (-not $baseline) { $keep = $false }
 elseif ($best.name -eq 'current') { $keep = $true }
-elseif ($best.app -gt ($baseline.app * 0.90)) { $keep = $true }
+elseif ($baseline.fails -gt $best.fails) { $keep = $false }
+elseif ($best.score -ge ($baseline.score * 0.92)) { $keep = $true }
 
 if ($keep) {
-    $why = if ($best.name -eq 'current') { 'current strategy is already the fastest' } else { 'difference is within noise' }
+    $why = if ($best.name -eq 'current') { 'текущая стратегия уже лучшая' } else { 'разница в пределах погрешности (меньше 8%)' }
     $report.Add("RESULT: $why; config unchanged")
     [IO.File]::WriteAllLines($state, @(
         'mode=current',
         "handshake_ms=$($baseline.app)",
         "warm_ms=$($baseline.warm)",
+        "score_ms=$($baseline.score)",
         "date=$stamp"
     ), (New-Object Text.UTF8Encoding($false)))
     [IO.File]::WriteAllLines($reportPath, $report, (New-Object Text.UTF8Encoding($false)))
     Write-Host ''
-    Write-Host ("  Current strategy is already the best: handshake {0} ms, warm page {1} ms." -f $baseline.app, $baseline.warm)
-    Write-Host '  Config unchanged.'
+    Write-Host ("  Текущая стратегия уже лучшая: рукопожатие {0} мс, тёплый ответ {1} мс, итог {2} мс." -f $baseline.app, $baseline.warm, $baseline.score)
+    Write-Host '  Конфиг не изменён.'
     exit 0
 }
 
@@ -325,13 +341,14 @@ Copy-Item -LiteralPath $conf -Destination $bak -Force
     "mode=$($best.name)",
     "handshake_ms=$($best.app)",
     "warm_ms=$($best.warm)",
-    "base_handshake_ms=$($baseline.app)",
+    "score_ms=$($best.score)",
+    "base_score_ms=$($baseline.score)",
     "date=$stamp"
 ), (New-Object Text.UTF8Encoding($false)))
-$report.Add(("RESULT: {0} selected ({1} ms vs {2} ms handshake); config updated" -f $best.name, $best.app, $baseline.app))
+$report.Add(("RESULT: {0} selected (score {1} ms vs {2} ms baseline, handshake {3}/{4}); config updated" -f $best.name, $best.score, $baseline.score, $best.app, $baseline.app))
 [IO.File]::WriteAllLines($reportPath, $report, (New-Object Text.UTF8Encoding($false)))
 
 Write-Host ''
-Write-Host ("  Selected: {0} (handshake {1} ms, baseline {2} ms)." -f $best.name, $best.app, $baseline.app)
-Write-Host '  Config updated: config\nekobhod.conf (backup: .bak)'
+Write-Host ("  Выбран вариант: {0} (итог {1} мс, было {2} мс; рукопожатие {3} мс)." -f $best.name, $best.score, $baseline.score, $best.app)
+Write-Host '  Конфиг обновлён: config\nekobhod.conf (копия: .bak)'
 exit 0

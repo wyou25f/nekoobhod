@@ -14,14 +14,14 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Установщик NekoBход — обход DPI для Windows")]
 [assembly: AssemblyProduct("NekoBход")]
 [assembly: AssemblyCompany("NekoBход")]
-[assembly: AssemblyVersion("2.9.0.0")]
-[assembly: AssemblyFileVersion("2.9.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyFileVersion("3.0.0.0")]
 
 namespace NekoBhodSetup
 {
     static class Program
     {
-        public const string Version = "2.9";
+        public const string Version = "3.0";
         public const string AppName = "NekoBход";
         public const string SiteUrl = "https://wyou25f.github.io/nekoobhod/";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\NekoBhod";
@@ -421,7 +421,7 @@ namespace NekoBhodSetup
                 k.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 k.SetValue("URLInfoAbout", SiteUrl);
-                k.SetValue("HelpLink", "https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md");
+                k.SetValue("HelpLink", SiteUrl + "manual.html");
                 k.SetValue("Comments", "NekoBход — обход DPI для Windows (zapret2 / WinDivert) и NekoBход SDK (NekoScript)");
             }
         }

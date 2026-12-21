@@ -35,10 +35,48 @@ $logFile = Join-Path $root 'logs\autofix.log'
 $bat = Join-Path $root 'nekobhod.bat'
 $noRestart = $NoRestart
 $nkb = Join-Path $root 'tools\nkb.exe'
+$coverage = Join-Path $root 'tools\coverage.ps1'
 
 $baseline = @()
 # Эти домены должны идти через обход: автофикс никогда не исключает их сам.
-$protected = @('modrinth.com', 'curseforge.com', 'forgecdn.net', 'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'googleusercontent.com')
+$protected = @(
+    'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'googleusercontent.com', 'youtube-nocookie.com',
+    'modrinth.com', 'curseforge.com', 'forgecdn.net',
+    'discord.com', 'discordapp.com', 'discordapp.net', 'discord.gg', 'discord.media', 'discordcdn.com', 'discordactivities.com', 'discordsays.com',
+    'x.com', 'twitter.com', 'twimg.com', 't.co',
+    'twitch.tv', 'ttvnw.net', 'jtvnw.net', 'twitchcdn.net',
+    'github.com', 'githubusercontent.com', 'githubassets.com', 'github.io', 'github.dev', 'github.blog',
+    'steampowered.com', 'steamstatic.com', 'steamcontent.com', 'steamcommunity.com', 'valve.net', 'steamgames.com',
+    'reddit.com', 'redd.it', 'redditmedia.com', 'redditstatic.com',
+    'cloudflare.com', 'cloudflare-dns.com',
+    'wikipedia.org', 'wikimedia.org',
+    'telegram.org', 't.me', 'telegram.me',
+    'spotify.com', 'scdn.co', 'spotifycdn.com',
+    'tiktok.com', 'tiktokcdn.com', 'tiktokv.com', 'ttwstatic.com', 'byteoversea.com', 'bytedance.com',
+    'openai.com', 'chatgpt.com', 'anthropic.com', 'claude.ai', 'huggingface.co', 'hf.co', 'deepseek.com', 'qwen.ai'
+)
+
+function Test-ProtectedDomain([string]$name) {
+    $d = $name.ToLowerInvariant().TrimEnd('.')
+    foreach ($p in $protected) {
+        if ($d -eq $p -or $d.EndsWith('.' + $p)) { return $true }
+    }
+    return $false
+}
+
+# Проверяет, входит ли домен в активные списки обхода и не исключён ли он.
+# Возвращает $true, только если домен реально обходится (есть смысл исключать).
+function Test-BypassCovered([string]$name) {
+    if (-not (Test-Path -LiteralPath $coverage)) { return $true }
+    try {
+        $out = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $coverage -Domain $name -Quiet 2>$null)
+        $rc = $LASTEXITCODE
+        if ($rc -eq 0) { return $true }
+        $text = ($out -join "`n")
+        if ($text -match 'ИСКЛЮЧ') { return $true }
+        return $false
+    } catch { return $true }
+}
 
 $ytThumbPath = '/vi/dQw4w9WgXcQ/hqdefault.jpg'
 $ytProbePaths = @{
@@ -541,6 +579,16 @@ foreach ($target in $targets) {
                 }
                 if ($best) { Write-Log ($h + ': со второй попытки отвечает через ' + $best.Ip) }
             }
+            if (-not $best) {
+                Start-Sleep -Milliseconds 1200
+                foreach ($ip in $candidates) {
+                    $m = Measure-Host $h $ip 6000
+                    if ($m.Ok -and (-not $best -or $m.Total -lt $best.M.Total)) {
+                        $best = [pscustomobject]@{ Ip = $ip; M = $m }
+                    }
+                }
+                if ($best) { Write-Log ($h + ': с третьей попытки отвечает через ' + $best.Ip) }
+            }
         }
 
         if (-not $best) {
@@ -548,8 +596,12 @@ foreach ($target in $targets) {
                 Write-Log ($h + ': ни один адрес не отдал превью — похоже на блокировку по IP; из обхода не исключаю')
             } elseif ($tcpOk -and $engine) {
                 $base = Get-BaseDomain $h
-                if ($protected -contains $base) {
-                    Write-Log ($h + ': TCP есть, TLS не проходит. ' + $base + ' НЕ исключаю: он должен идти через обход. Перезапустите [3] и проверьте снова.')
+                if ((Test-ProtectedDomain $h) -or (Test-ProtectedDomain $base)) {
+                    Write-Log ($h + ': TCP есть, TLS не проходит. ' + $base + ' НЕ исключаю: он должен идти через обход. Перезапустите [3], проверьте покрытие [C] и повторите.')
+                } elseif ($exclude.All.ContainsKey($base)) {
+                    Write-Log ($h + ': TCP есть, TLS не проходит, но ' + $base + ' уже исключён — проверьте покрытие [C].')
+                } elseif (-not (Test-BypassCovered $h)) {
+                    Write-Log ($h + ': TCP есть, TLS не проходит, но ' + $base + ' не входит в активные списки обхода — исключать нечего. Добавьте покрытие: [C] или coverage.ps1 -Fix.')
                 } elseif (Add-ExcludeDomain $base) {
                     $addedExclude.Add($base)
                     $changedExclude++

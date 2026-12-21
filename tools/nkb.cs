@@ -6,13 +6,16 @@
 //   nkb.exe wait [timeoutMs]     - wait for capture-ready marker in engine log
 //   nkb.exe waitgone <pid> [ms]  - wait until process exits
 //   nkb.exe autolists            - silently run lists update only when state is stale
-//   nkb.exe ping [spin]          - parallel ICMP ping to key hosts
+//   nkb.exe ping [spin]          - parallel TCP RTT (443) ping to key hosts
 //   nkb.exe vt                   - enable VT processing on console stdout (Win10+)
 //   nkb.exe sleep <ms>           - short pause for menu animations
 //   nkb.exe probe <host> <path> <timeoutMs> <ip...>
 //                                - parallel HTTPS probe of IPs via curl --resolve
-//   nkb.exe ui check|banner [anim]|header|status <run> <pid> <any>|menu [anim]|prompt
-//                                - purple menu rendering (VT required; exit 1 = fallback)
+//   nkb.exe ui check|banner [anim]|header|status <run> <pid> <any>|menu [anim]|prompt|pick <id> <file>
+//                                - purple menu rendering (VT required; exit 1/3 = fallback)
+//   nkb.exe ui pick <id> <file>  - interactive arrow-key menu; writes chosen key to <file>
+//   nkb.exe ui line <prompt> <hist> <out> <suggest>
+//                                - arrow-key line editor with history/Tab; writes line to <out>
 // Console output of helpers (except ui) is ASCII; Russian UI strings live in ui.
 
 using System;
@@ -21,6 +24,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -618,30 +622,56 @@ namespace NekoBhod
             }
         }
 
+        private static int TcpRtt(string host, int port, int timeoutMs)
+        {
+            try
+            {
+                using (TcpClient client = new TcpClient())
+                {
+                    Stopwatch sw = Stopwatch.StartNew();
+                    IAsyncResult ar = client.BeginConnect(host, port, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(timeoutMs)) return -1;
+                    client.EndConnect(ar);
+                    sw.Stop();
+                    int ms = (int)sw.ElapsedMilliseconds;
+                    return ms < 0 ? 0 : ms;
+                }
+            }
+            catch { return -1; }
+        }
+
+        private static int MedianValue(int[] values)
+        {
+            List<int> ok = new List<int>();
+            foreach (int v in values) { if (v >= 0) ok.Add(v); }
+            if (ok.Count == 0) return -1;
+            ok.Sort();
+            return ok[ok.Count / 2];
+        }
+
+        // Real network ping for HTTPS services: TCP connect RTT (median of 3),
+        // not ICMP (often dropped by providers and reported as fake 0 ms).
         private static int CmdPing(string[] args)
         {
             bool doSpin = args.Length > 1 && string.Equals(args[1], "spin", StringComparison.OrdinalIgnoreCase);
-            string[] hosts = { "youtube.com", "discord.com", "telegram.org", "google.com", "cloudflare.com", "1.1.1.1" };
-            string[] results = new string[hosts.Length];
+            string[] labels = { "YouTube", "Discord", "Telegram Web", "Google", "Cloudflare", "GitHub" };
+            string[] hosts = { "www.youtube.com", "discord.com", "web.telegram.org", "www.google.com", "www.cloudflare.com", "github.com" };
+            int[] results = new int[hosts.Length];
+            for (int i = 0; i < results.Length; i++) results[i] = -2;
             Thread[] threads = new Thread[hosts.Length];
             for (int i = 0; i < hosts.Length; i++)
             {
                 int idx = i;
                 Thread th = new Thread(delegate()
                 {
-                    string host = hosts[idx];
-                    try
+                    int[] samples = new int[3];
+                    for (int s = 0; s < samples.Length; s++)
                     {
-                        using (Ping ping = new Ping())
-                        {
-                            PingReply reply = ping.Send(host, 1500);
-                            if (reply != null && reply.Status == IPStatus.Success)
-                                results[idx] = string.Format("  {0,-22} OK    {1} ms", host, reply.RoundtripTime);
-                            else
-                                results[idx] = string.Format("  {0,-22} FAIL", host);
-                        }
+                        samples[s] = TcpRtt(hosts[idx], 443, 1800);
+                        if (samples[s] < 0) { break; }
+                        if (s == 0) Thread.Sleep(35);
                     }
-                    catch { results[idx] = string.Format("  {0,-22} FAIL", host); }
+                    results[idx] = MedianValue(samples);
                 });
                 th.IsBackground = true;
                 threads[idx] = th;
@@ -651,7 +681,7 @@ namespace NekoBhod
             Spinner spin = doSpin ? new Spinner() : null;
             try
             {
-                while (sw.ElapsedMilliseconds < 2700)
+                while (sw.ElapsedMilliseconds < 6500)
                 {
                     bool allDone = true;
                     for (int i = 0; i < threads.Length; i++)
@@ -667,11 +697,24 @@ namespace NekoBhod
             {
                 if (spin != null) spin.Dispose();
             }
+            Console.WriteLine("  Сервис               TCP RTT (443)   Оценка");
+            Console.WriteLine("  ------------------   -------------   ----------------");
             for (int i = 0; i < hosts.Length; i++)
             {
-                string line = results[i] ?? string.Format("  {0,-22} FAIL", hosts[i]);
-                Console.WriteLine(line);
+                int ms = results[i];
+                if (ms >= 0)
+                {
+                    string verdict = ms <= 60 ? "отлично" : (ms <= 120 ? "нормально" : (ms <= 220 ? "высокий" : "далеко"));
+                    Console.WriteLine(string.Format("  {0,-20} {1,5} мс        {2}", labels[i], ms, verdict));
+                }
+                else
+                {
+                    Console.WriteLine(string.Format("  {0,-20} {1,5}        {2}", labels[i], "нет", "порт 443 не ответил"));
+                }
             }
+            Console.WriteLine();
+            Console.WriteLine("  TCP RTT — реальная задержка сети до сервера (как ping, но по TCP 443).");
+            Console.WriteLine("  Открытие сайта добавляет TLS и ответ сервера: смотрите [P].");
             return 0;
         }
 
@@ -992,11 +1035,664 @@ namespace NekoBhod
             Console.Out.Flush();
         }
 
+        // ------------------------------------------------------------ interactive picker
+
+        private sealed class PickItem
+        {
+            public string Key;
+            public string Label;
+            public string Desc;
+            public PickItem(string key, string label, string desc) { Key = key; Label = label; Desc = desc; }
+        }
+
+        private sealed class PickMenu
+        {
+            public string Title;
+            public string Subtitle;
+            public bool TwoColumns;
+            public PickItem[] Items;
+        }
+
+        private static PickItem PI(string key, string label, string desc) { return new PickItem(key, label, desc); }
+
+        private static PickMenu GetPickMenu(string id)
+        {
+            PickMenu m = new PickMenu();
+            switch (id)
+            {
+                case "main":
+                    m.Title = "NekoBход · главное меню";
+                    m.Subtitle = "v3.0 · обход DPI для Windows";
+                    m.TwoColumns = true;
+                    m.Items = new PickItem[] {
+                        PI("1", "Запустить обход", "Включить обход: winws2 + WinDivert (нужны права администратора)"),
+                        PI("2", "Остановить обход", "Выключить обход; интернет продолжит работать напрямую"),
+                        PI("3", "Перезапустить обход", "Применить конфиг и обновлённые списки заново"),
+                        PI("4", "Проверить пинг", "Реальный TCP RTT до сервисов — честнее, чем ICMP"),
+                        PI("5", "Доступ к сайтам (HTTPS)", "Реальные HTTPS-запросы к популярным сервисам"),
+                        PI("6", "Проверить конфигурацию", "Проверка конфига движком (--dry-run) без перехвата"),
+                        PI("7", "Показать лог", "Последние строки logs\\nekobhod.log и журналов ошибок"),
+                        PI("8", "Открыть папку NekoBход", "Открыть папку программы в проводнике"),
+                        PI("9", "О программе", "Версия, состав, подсказки и ограничения"),
+                        PI("0", "Выход", "Закрыть меню; обход, если запущен, продолжит работать"),
+                        PI("N", "SDK-консоль: NekoScript", "Тонкая настройка, команды и скрипты в NekoBход SDK"),
+                        PI("C", "Проверить покрытие сайтов", "Входит ли сайт в списки обхода и не исключён ли он"),
+                        PI("S", "Скорость и стратегии", "Замер скорости, перебор стратегий и текущая стратегия"),
+                        PI("X", "Починить сайт (hosts)", "Подобрать рабочий IP для x.com, Modrinth, CurseForge"),
+                        PI("D", "Ускорить Discord", "Закрепить самый быстрый рабочий адрес Cloudflare"),
+                        PI("G", "Игры: профиль и пинг", "Покрытие игровых сервисов, пинг и быстрые IP"),
+                        PI("P", "Где тормозит: DNS/TCP/TLS", "Разложить задержку на этапы и понять причину"),
+                        PI("F", "Автофикс: починить всё", "Все сервисы, включая превью YouTube; журнал и сброс"),
+                        PI("U", "Проверить обновления", "Приложение, движок zapret2, TgWsProxy и списки"),
+                        PI("L", "Списки: обновить и проверить", "Обновление источников, проверка хэшей, сброс выученного"),
+                        PI("K", "Трей-иконка (вкл/выкл)", "Быстрые действия из области уведомлений"),
+                        PI("T", "Telegram", "Приложение через TgWsProxy или браузер через Cloudflare"),
+                        PI("A", "Автозапуск при входе (вкл/выкл)", "Тихий запуск обхода, прокси и трея при входе в Windows")
+                    };
+                    return m;
+                case "speed":
+                    m.Title = "Скорость и стратегии";
+                    m.Subtitle = "Замер и перебор вариантов обхода";
+                    m.Items = new PickItem[] {
+                        PI("1", "Замер скорости сайтов", "Handshake и тёплый ответ; подбирает лучший рабочий вариант"),
+                        PI("2", "Перебор стратегий", "TCP + TLS + TTFB по 11 сервисам; занимает 1–3 минуты"),
+                        PI("3", "Показать текущую стратегию", "Выбранный вариант и строки --lua-desync в конфиге"),
+                        PI("0", "Назад", "Вернуться в главное меню")
+                    };
+                    return m;
+                case "fixx":
+                    m.Title = "Починить сайт через hosts";
+                    m.Subtitle = "Рабочий IP закрепляется в hosts; повторный выбор отключает";
+                    m.Items = new PickItem[] {
+                        PI("1", "x.com", "Подобрать рабочий адрес Cloudflare для X / Twitter"),
+                        PI("2", "Modrinth", "Проверить и закрепить быстрый адрес модов"),
+                        PI("3", "CurseForge", "Проверить и закрепить быстрый адрес модов"),
+                        PI("0", "Назад", "Вернуться в главное меню")
+                    };
+                    return m;
+                case "games":
+                    m.Title = "Игры: профиль и пинг";
+                    m.Subtitle = "Игровой UDP не перехватывается: только домены и быстрые IP";
+                    m.Items = new PickItem[] {
+                        PI("1", "Статус профиля и покрытие", "Показать, какие игровые сервисы входят в обход"),
+                        PI("2", "Добавить недостающие домены", "Проверить и дополнить игровые списки"),
+                        PI("3", "Пинг до игровых серверов", "TCP RTT до сервисов Steam, Epic, Minecraft и других"),
+                        PI("4", "Не трогать IP сервера", "Исключить IP или подсеть из desync (antes — перезапуск)"),
+                        PI("5", "Оптимизировать пинг", "Закрепить быстрые IP: Faceit, Radmin, Minecraft, серверы"),
+                        PI("6", "Снять закрепление быстрых IP", "Вернуть обычный DNS для игровых доменов"),
+                        PI("0", "Назад", "Вернуться в главное меню")
+                    };
+                    return m;
+                case "autofix":
+                    m.Title = "Автофикс";
+                    m.Subtitle = "Проверка TLS/HTTPS, подбор рабочих IP и лечение превью YouTube";
+                    m.Items = new PickItem[] {
+                        PI("1", "Проверить и починить всё", "Все сервисы, включая превью YouTube и CDN"),
+                        PI("2", "Показать журнал", "Последние строки logs\\autofix.log"),
+                        PI("3", "Сбросить добавленное", "Убрать закреплённые hosts и добавленные исключения"),
+                        PI("4", "Только Modrinth и CDN", "Проверить Modrinth, CurseForge и их CDN"),
+                        PI("5", "Только превью YouTube", "Проверить и закрепить i.ytimg.com, s.ytimg.com, ggpht.com"),
+                        PI("0", "Назад", "Вернуться в главное меню")
+                    };
+                    return m;
+                case "lists":
+                    m.Title = "Списки доменов и IP";
+                    m.Subtitle = "Официальные источники и проверка целостности";
+                    m.Items = new PickItem[] {
+                        PI("1", "Обновить списки сейчас", "Cloudflare, Telegram, Google, CloudFront, Fastly, FlowSeal"),
+                        PI("2", "Проверить целостность", "Сверить автоматические блоки с сохранёнными SHA-256"),
+                        PI("3", "Забыть выученные домены", "Очистить lists\\hostlist-auto.txt"),
+                        PI("0", "Назад", "Вернуться в главное меню")
+                    };
+                    return m;
+                case "telegram":
+                    m.Title = "Telegram";
+                    m.Subtitle = "Telegram блокируют по IP — оба варианта идут через Cloudflare";
+                    m.Items = new PickItem[] {
+                        PI("1", "Приложение — TgWsProxy", "Локальный MTProto-прокси на 127.0.0.1:1443 (~21 МБ)"),
+                        PI("2", "Браузер — Telegram Web", "Свой адрес Cloudflare Worker, скачивать ничего не нужно"),
+                        PI("0", "Назад", "Вернуться в главное меню")
+                    };
+                    return m;
+                case "update-yn":
+                    m.Title = "Доступно обновление NekoBход";
+                    m.Subtitle = "Скачать установщик и запустить его?";
+                    m.Items = new PickItem[] {
+                        PI("y", "Да, скачать и установить", "Скачает NekoBhod-Setup.exe, проверит хэш и запустит мастер"),
+                        PI("n", "Нет, не сейчас", "Продолжить с текущей версией; спрошу при следующей проверке")
+                    };
+                    return m;
+                case "update-tg":
+                    m.Title = "Обновить TgWsProxy?";
+                    m.Subtitle = "Доступна новая версия прокси Telegram";
+                    m.Items = new PickItem[] {
+                        PI("y", "Да, обновить TgWsProxy", "Скачать windows-сборку и заменить файл в tools\\tgws"),
+                        PI("n", "Нет, оставить как есть", "Продолжить без обновления прокси")
+                    };
+                    return m;
+                default:
+                    return null;
+            }
+        }
+
+        private static string PlainLen(string s) { return s; }
+
+        private static string PadPlain(string plain, int width)
+        {
+            if (plain.Length > width) plain = plain.Substring(0, width);
+            return plain + new string(' ', Math.Max(0, width - plain.Length));
+        }
+
+        private static string PickStatusText()
+        {
+            try
+            {
+                string root = RootDir;
+                int pid;
+                if (TryReadPidFile(Path.Combine(root, "nekobhod.winpid"), out pid) &&
+                    string.Equals(ProcessNameOf(pid), "winws2", StringComparison.OrdinalIgnoreCase))
+                    return "● ОБХОД РАБОТАЕТ · PID " + pid;
+                Process[] any = Process.GetProcessesByName("winws2");
+                try
+                {
+                    if (any.Length > 0) return "○ ОБХОД ОСТАНОВЛЕН · найден чужой winws2.exe";
+                }
+                finally { foreach (Process p in any) { try { p.Dispose(); } catch { } } }
+            }
+            catch { }
+            return "○ ОБХОД ОСТАНОВЛЕН · запустите [1]";
+        }
+
+        private static string BorderTop(string title, int inner)
+        {
+            string t = " " + title + " ";
+            int left = Math.Max(1, (inner - t.Length) / 2);
+            int right = Math.Max(0, inner - t.Length - left);
+            return "  " + Lilac + "╭" + Rep("─", left) + Pink + Bold + t + R + Lilac + Rep("─", right) + "╮" + R;
+        }
+
+        private static string BorderBottom(int inner)
+        {
+            return "  " + Lilac + "╰" + Rep("─", inner) + "╯" + R;
+        }
+
+        private static string BoxLine(string content, string plain, int inner)
+        {
+            string pad = plain.Length < inner ? new string(' ', inner - plain.Length) : "";
+            return "  " + Lilac + "│" + R + content + pad + Lilac + "│" + R;
+        }
+
+        private static void UiPickRender(PickMenu m, int selected, int inner)
+        {
+            const string BgSel = "\u001b[48;5;99m";
+            const string FgSel = "\u001b[38;5;231m\u001b[1m";
+            StringBuilder sb = new StringBuilder();
+            sb.Append("\u001b[H");
+            sb.Append(BorderTop(m.Title, inner)).Append("\u001b[K\n");
+
+            string status = PickStatusText();
+            string right = "NekoBход 3.0 · Windows Terminal UI ";
+            int gap = Math.Max(1, inner - 1 - status.Length - right.Length);
+            string plainH = " " + status + new string(' ', gap) + right;
+            string contentH = " " + (status.StartsWith("●") ? Mint + Bold + status + R : Muted + status + R) +
+                new string(' ', gap) + Dim + right + R;
+            sb.Append(BoxLine(contentH, plainH, inner)).Append("\u001b[K\n");
+
+            if (m.TwoColumns)
+            {
+                int n = m.Items.Length;
+                int rows = (n + 1) / 2;
+                int leftW = (inner - 3) / 2;
+                int rightW = inner - 3 - leftW;
+                for (int row = 0; row < rows; row++)
+                {
+                    string line = " ";
+                    bool leftSel = selected == row;
+                    line += PickCell(m.Items[row], leftW, leftSel) + Dim + "  " + R;
+                    int ri = rows + row;
+                    if (ri < n)
+                    {
+                        bool rightSel = selected == ri;
+                        line += PickCell(m.Items[ri], rightW, rightSel);
+                    }
+                    else line += new string(' ', rightW);
+                    string plain = " " + PadPlain(CellPlain(m.Items[row]), leftW) + "  " +
+                        (ri < n ? PadPlain(CellPlain(m.Items[ri]), rightW) : new string(' ', rightW));
+                    sb.Append(BoxLine(line, plain, inner)).Append("\u001b[K\n");
+                }
+            }
+            else
+            {
+                for (int i = 0; i < m.Items.Length; i++)
+                {
+                    string plain = CellPlain(m.Items[i]);
+                    string line, plainOut;
+                    if (i == selected)
+                    {
+                        line = " " + BgSel + FgSel + "▸ " + PadPlain(plain, inner - 3) + R;
+                        plainOut = new string(' ', inner);
+                    }
+                    else
+                    {
+                        line = "   " + Pink + Bold + "[" + m.Items[i].Key + "]" + R + Text + " " + m.Items[i].Label + R;
+                        plainOut = "   " + plain;
+                    }
+                    sb.Append(BoxLine(line, plainOut, inner)).Append("\u001b[K\n");
+                }
+            }
+
+            PickItem cur = m.Items[Math.Max(0, Math.Min(selected, m.Items.Length - 1))];
+            string descPlain = "  ↳ " + cur.Desc;
+            string desc = "  " + Lav + "↳" + R + " " + Text + cur.Desc + R;
+            sb.Append(BoxLine(desc, descPlain, inner)).Append("\u001b[K\n");
+            sb.Append(BorderBottom(inner)).Append("\u001b[K\n");
+            sb.Append("\n");
+            string hint = m.TwoColumns
+                ? " ↑↓←→ выбор   Enter открыть   1–9 / буква сразу   Esc выход"
+                : " ↑↓ выбор   Enter открыть   1–9 / буква сразу   Esc назад";
+            sb.Append("  " + Muted + hint + R + "\u001b[K\n");
+            sb.Append("\u001b[J");
+            Console.Write(sb.ToString());
+            Console.Out.Flush();
+        }
+
+        private static string CellPlain(PickItem it)
+        {
+            return "[" + it.Key + "] " + it.Label;
+        }
+
+        private static string PickCell(PickItem it, int width, bool selected)
+        {
+            string plain = "  " + CellPlain(it);
+            if (selected)
+            {
+                return "\u001b[48;5;99m\u001b[38;5;231m\u001b[1m▸ " + PadPlain(CellPlain(it), width - 2) + R;
+            }
+            string body = "  " + Pink + Bold + "[" + it.Key + "]" + R + Text + " " + it.Label + R;
+            int pad = width - plain.Length;
+            return body + (pad > 0 ? new string(' ', pad) : "");
+        }
+
+        private static int CmdUiPick(string[] args)
+        {
+            if (args.Length < 4) return 64;
+            string id = args[2].ToLowerInvariant();
+            string outFile = args[3];
+            PickMenu m = GetPickMenu(id);
+            if (m == null || m.Items == null || m.Items.Length == 0) return 64;
+            try
+            {
+                if (Console.IsInputRedirected || Console.IsOutputRedirected) return 3;
+            }
+            catch { return 3; }
+            if (!EnableVt()) return 3;
+            if (Console.WindowWidth < 90) return 3;
+
+            int inner = 94;
+            int selected = 0;
+            int n = m.Items.Length;
+            int rows = m.TwoColumns ? (n + 1) / 2 : n;
+            int col = 0, row = 0;
+            if (m.TwoColumns) { selected = 0; }
+            string result = null;
+            try
+            {
+                Console.Write("\u001b[?25l");
+                while (true)
+                {
+                    UiPickRender(m, selected, inner);
+                    ConsoleKeyInfo ki = Console.ReadKey(true);
+                    if (ki.Key == ConsoleKey.Escape)
+                    {
+                        result = FindKey(m, "0");
+                        if (result == null) result = m.Items[n - 1].Key;
+                        break;
+                    }
+                    if (ki.Key == ConsoleKey.Enter)
+                    {
+                        result = m.Items[selected].Key;
+                        break;
+                    }
+                    if (ki.Key == ConsoleKey.UpArrow || ki.Key == ConsoleKey.K)
+                    {
+                        if (m.TwoColumns)
+                        {
+                            row--;
+                            if (col == 0) { if (row < 0) row = rows - 1; }
+                            else { int rc = n - rows; if (row < 0) row = rc - 1; if (row >= rc) row = rc - 1; }
+                            selected = col == 0 ? row : rows + row;
+                        }
+                        else selected = (selected - 1 + n) % n;
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.DownArrow || ki.Key == ConsoleKey.J)
+                    {
+                        if (m.TwoColumns)
+                        {
+                            row++;
+                            if (col == 0) { if (row >= rows) row = 0; }
+                            else { int rc = n - rows; if (row >= rc) row = 0; }
+                            selected = col == 0 ? row : rows + row;
+                        }
+                        else selected = (selected + 1) % n;
+                        continue;
+                    }
+                    if (m.TwoColumns && (ki.Key == ConsoleKey.LeftArrow || ki.Key == ConsoleKey.RightArrow))
+                    {
+                        col = ki.Key == ConsoleKey.LeftArrow ? 0 : 1;
+                        if (col == 1)
+                        {
+                            int rc = n - rows;
+                            if (row >= rc) row = rc - 1;
+                            selected = rows + row;
+                        }
+                        else selected = row;
+                        continue;
+                    }
+                    if (!m.TwoColumns && (ki.Key == ConsoleKey.LeftArrow || ki.Key == ConsoleKey.RightArrow))
+                    {
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.Home || ki.Key == ConsoleKey.PageUp)
+                    {
+                        if (m.TwoColumns) row = 0;
+                        selected = m.TwoColumns ? (col == 0 ? 0 : rows) : 0;
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.End || ki.Key == ConsoleKey.PageDown)
+                    {
+                        if (m.TwoColumns)
+                        {
+                            row = col == 0 ? rows - 1 : (n - rows - 1);
+                            selected = col == 0 ? row : rows + row;
+                        }
+                        else selected = n - 1;
+                        continue;
+                    }
+                    char ch = ki.KeyChar;
+                    if (ch >= 'a' && ch <= 'z')
+                    {
+                        // Letters select items directly (case-insensitive).
+                        string key = ch.ToString().ToUpperInvariant();
+                        string found = FindKey(m, key);
+                        if (found != null) { result = found; break; }
+                    }
+                    else if (ch >= 'A' && ch <= 'Z')
+                    {
+                        string found = FindKey(m, ch.ToString());
+                        if (found != null) { result = found; break; }
+                    }
+                    else if (ch >= '0' && ch <= '9')
+                    {
+                        string found = FindKey(m, ch.ToString());
+                        if (found != null) { result = found; break; }
+                    }
+                }
+            }
+            finally
+            {
+                try { Console.Write("\u001b[0m\u001b[?25h"); Console.Out.Flush(); } catch { }
+            }
+            if (result == null) result = "";
+            try { File.WriteAllText(outFile, result, new UTF8Encoding(false)); }
+            catch { return 4; }
+            return 0;
+        }
+
+        private static string FindKey(PickMenu m, string key)
+        {
+            foreach (PickItem it in m.Items)
+            {
+                if (string.Equals(it.Key, key, StringComparison.OrdinalIgnoreCase)) return it.Key;
+            }
+            return null;
+        }
+
+        // Interactive SDK line editor: history with Up/Down, Tab autocomplete,
+        // ghost suggestion, cursor movement and editing keys. Exit codes:
+        // 0 = line written, 4 = Esc (cancel), 3 = fallback to ReadLine.
+        private static int CmdUiLine(string[] args)
+        {
+            if (args.Length < 6) return 64;
+            string prompt = args[2];
+            string histFile = args[3];
+            string outFile = args[4];
+            string suggestFile = args[5];
+            try
+            {
+                if (Console.IsInputRedirected || Console.IsOutputRedirected) return 3;
+            }
+            catch { return 3; }
+            if (!EnableVt()) return 3;
+            int width = 100;
+            try { width = Console.WindowWidth; } catch { }
+            if (width < 40) return 3;
+
+            List<string> history = new List<string>();
+            try
+            {
+                if (File.Exists(histFile))
+                {
+                    foreach (string l in File.ReadAllLines(histFile, Encoding.UTF8))
+                    {
+                        string s = l.TrimEnd('\r');
+                        if (s.Trim().Length > 0) history.Add(s);
+                    }
+                }
+            }
+            catch { }
+            List<string> suggests = new List<string>();
+            try
+            {
+                if (File.Exists(suggestFile))
+                {
+                    foreach (string l in File.ReadAllLines(suggestFile, Encoding.UTF8))
+                    {
+                        string s = l.Trim();
+                        if (s.Length > 0) suggests.Add(s);
+                    }
+                }
+            }
+            catch { }
+
+            StringBuilder buf = new StringBuilder();
+            int cursor = 0;
+            int histIdx = history.Count;
+            string stash = "";
+            string promptColored = Pink + Bold + prompt + R;
+            string result = null;
+            bool canceled = false;
+            bool oldCtrlC = false;
+            try { oldCtrlC = Console.TreatControlCAsInput; Console.TreatControlCAsInput = true; } catch { }
+            try
+            {
+                Console.Write(Esc + "?25h");
+                Action redraw = delegate()
+                {
+                    string text = buf.ToString();
+                    string before = text.Substring(0, cursor);
+                    string after = text.Substring(cursor);
+                    string ghost = "";
+                    if (after.Length == 0 && text.Length > 0)
+                    {
+                        foreach (string s in suggests)
+                        {
+                            if (s.Length > text.Length && s.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+                            {
+                                ghost = s.Substring(text.Length);
+                                break;
+                            }
+                        }
+                    }
+                    StringBuilder line = new StringBuilder();
+                    line.Append("\r").Append(promptColored).Append(Text).Append(before).Append(R).Append(Esc).Append("K");
+                    if (after.Length == 0)
+                    {
+                        if (ghost.Length > 0) line.Append(Dim).Append(ghost).Append(R).Append(Esc).Append(ghost.Length).Append("D");
+                    }
+                    else
+                    {
+                        line.Append(Text).Append(after).Append(R).Append(Esc).Append(after.Length).Append("D");
+                    }
+                    Console.Write(line.ToString());
+                    Console.Out.Flush();
+                };
+
+                redraw();
+                while (true)
+                {
+                    ConsoleKeyInfo ki = Console.ReadKey(true);
+                    bool ctrl = (ki.Modifiers & ConsoleModifiers.Control) != 0;
+                    if (ctrl && ki.Key == ConsoleKey.C)
+                    {
+                        buf.Length = 0; cursor = 0; histIdx = history.Count; stash = "";
+                        Console.Write("\n");
+                        redraw();
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.Escape)
+                    {
+                        canceled = true;
+                        break;
+                    }
+                    if (ki.Key == ConsoleKey.Enter)
+                    {
+                        result = buf.ToString();
+                        break;
+                    }
+                    if (ki.Key == ConsoleKey.UpArrow || (ctrl && ki.Key == ConsoleKey.P))
+                    {
+                        if (history.Count > 0 && histIdx > 0)
+                        {
+                            if (histIdx == history.Count) stash = buf.ToString();
+                            histIdx--;
+                            buf.Length = 0; buf.Append(history[histIdx]); cursor = buf.Length;
+                            redraw();
+                        }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.DownArrow || (ctrl && ki.Key == ConsoleKey.N))
+                    {
+                        if (histIdx < history.Count)
+                        {
+                            histIdx++;
+                            buf.Length = 0;
+                            buf.Append(histIdx == history.Count ? stash : history[histIdx]);
+                            cursor = buf.Length;
+                            redraw();
+                        }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.LeftArrow)
+                    {
+                        if (cursor > 0) { cursor--; redraw(); }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.RightArrow)
+                    {
+                        if (cursor < buf.Length) { cursor++; redraw(); }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.Home || (ctrl && ki.Key == ConsoleKey.A))
+                    {
+                        if (cursor != 0) { cursor = 0; redraw(); }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.End || (ctrl && ki.Key == ConsoleKey.E))
+                    {
+                        if (cursor != buf.Length) { cursor = buf.Length; redraw(); }
+                        continue;
+                    }
+                    if (ctrl && ki.Key == ConsoleKey.U)
+                    {
+                        buf.Length = 0; cursor = 0; redraw();
+                        continue;
+                    }
+                    if (ctrl && ki.Key == ConsoleKey.K)
+                    {
+                        if (cursor < buf.Length) { buf.Length = cursor; redraw(); }
+                        continue;
+                    }
+                    if (ctrl && ki.Key == ConsoleKey.W)
+                    {
+                        int p = cursor;
+                        while (p > 0 && buf[p - 1] == ' ') p--;
+                        while (p > 0 && buf[p - 1] != ' ') p--;
+                        if (p < cursor) { buf.Remove(p, cursor - p); cursor = p; redraw(); }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.Backspace)
+                    {
+                        if (cursor > 0) { buf.Remove(cursor - 1, 1); cursor--; redraw(); }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.Delete)
+                    {
+                        if (cursor < buf.Length) { buf.Remove(cursor, 1); redraw(); }
+                        continue;
+                    }
+                    if (ki.Key == ConsoleKey.Tab)
+                    {
+                        string text = buf.ToString();
+                        string match = null;
+                        foreach (string s in suggests)
+                        {
+                            if (s.Length > text.Length && s.StartsWith(text, StringComparison.OrdinalIgnoreCase)) { match = s; break; }
+                        }
+                        if (match != null)
+                        {
+                            buf.Length = 0; buf.Append(match); cursor = buf.Length;
+                            redraw();
+                        }
+                        continue;
+                    }
+                    char ch = ki.KeyChar;
+                    if (ch >= ' ' && ch != '\u007f')
+                    {
+                        buf.Insert(cursor, ch);
+                        cursor++;
+                        redraw();
+                    }
+                }
+            }
+            finally
+            {
+                try { Console.TreatControlCAsInput = oldCtrlC; } catch { }
+                try { Console.Write(R + Esc + "?25h"); Console.Out.Flush(); } catch { }
+            }
+
+            if (canceled)
+            {
+                Console.Write("\r" + promptColored + Esc + "K");
+                Console.Out.Flush();
+                return 4;
+            }
+
+            Console.Write("\r" + promptColored + Text + result + R + Esc + "K\n");
+            Console.Out.Flush();
+            try
+            {
+                File.WriteAllText(outFile, result, new UTF8Encoding(false));
+                string trimmed = result.Trim();
+                if (trimmed.Length > 0 && (history.Count == 0 || history[history.Count - 1] != result))
+                {
+                    history.Add(result);
+                    int skip = history.Count > 200 ? history.Count - 200 : 0;
+                    List<string> tail = history.GetRange(skip, history.Count - skip);
+                    File.WriteAllLines(histFile, tail.ToArray(), new UTF8Encoding(false));
+                }
+            }
+            catch { }
+            return 0;
+        }
+
         private static int CmdUi(string[] args)
         {
             if (args.Length < 2) return 64;
             string sub = args[1].ToLowerInvariant();
             if (sub == "check") return EnableVt() ? 0 : 1;
+            if (sub == "pick") return CmdUiPick(args);
+            if (sub == "line") return CmdUiLine(args);
             if (!EnableVt()) return 1;
             bool anim = args.Length > 2 && string.Equals(args[2], "anim", StringComparison.OrdinalIgnoreCase);
             switch (sub)

@@ -2,14 +2,20 @@
 
 > Кратко о программе — [README](../README.md). Полное руководство — [manual.md](manual.md).
 
-**NekoBhod SDK** — маленькая консоль внутри NekoBход v2.9 для быстрых
+**NekoBhod SDK** — маленькая консоль внутри NekoBход v3.0 для быстрых
 точечных действий и **собственный программируемый псевдоязык NekoScript**:
 напечатать текст, добавить или убрать домен, закрепить быстрый IP, проверить
 сайт, посмотреть hosts и списки, собрать макрос, ветвление, цикл или скрипт.
 Команды короткие, в формате `команда{аргумент}`.
 
+В интерактивной консоли строка ввода работает как в современном терминале:
+стрелки ←/→, Home/End, Ctrl+A/E/U/K/W, Backspace/Delete, история команд
+(сохраняется в `config\sdk.history`) и Tab-подсказки. Если консоль не
+поддерживает VT или ввод перенаправлен, SDK автоматически возвращается к
+обычному `ReadLine` с приглашением `nekob@sdk>`.
+
 ```text
-  NekoBhod SDK v2.9 · NekoScript
+  NekoBhod SDK v3.0 · NekoScript
 
   nekob@sdk> echo{faceit.com} "(проверка связи)" - echo{готово}
     faceit.com
@@ -309,6 +315,17 @@ autofix ---`) и ручные/SDK-исключения сохраняются п
 | `lists{verify}` | Проверить хэши и допустимость строк |
 | `lists{reset}` | Очистить выученный `hostlist-auto.txt` |
 
+### Обновления и покрытие сайтов
+
+| Команда | Что делает |
+|---------|------------|
+| `update{check}` | Проверить NekoBход (по `VERSION`), zapret2 и TgWsProxy; ничего не скачивает |
+| `update{apply}` | Проверить обновления и, если есть новая версия приложения, спросить «да/нет» и запустить установку |
+| `update{tg}` | Обновить TgWsProxy без лишних вопросов |
+| `coverage{check}` | Проверить, входят ли популярные сервисы в активные списки обхода |
+| `coverage{fix}` | Дописать недостающие домены в `lists\hostlist-auto.txt` |
+| `coverage{домен}` | Проверить один домен: `coverage{x.com}`, `coverage{youtube.com}` |
+
 ## Примеры
 
 ```text
@@ -359,6 +376,11 @@ undef{hi}
 
 "(Скрипт)"
 run{demo.nkb}
+
+"(Обновления и покрытие)"
+update{check}
+coverage{check}
+coverage{faceit.com}
 ```
 
 ## Файлы SDK
@@ -372,6 +394,7 @@ tools\nekosdk.cs            исходник NekoSDK.exe (.NET Framework 4.x)
 tools\make-sdk-icon.ps1     генератор иконки SDK (System.Drawing)
 tools\sdk.ps1               консоль и интерпретатор NekoScript
 config\sdk.macros           пользовательские макросы (создаётся при def)
+config\sdk.history          история команд интерактивной консоли
 config\sdk-scripts\*.nkb    скрипты NekoScript, пример demo.nkb
 logs\sdk.log                журнал команд и результатов
 lists\*.bak                 резервные копии списков перед правкой

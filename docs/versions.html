@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>История версий — NekoBход</title>
-  <meta name="description" content="История версий NekoBход: что нового в v2.9 (NekoScript и NekoSDK.exe), v2.8 (оптимизация пинга и SDK), v2.7, v2.6 и v2.5.">
+  <meta name="description" content="История версий NekoBход: что нового в v3.0 (стрелочное меню, покрытие сайтов, честный пинг и обновления), v2.9 (NekoScript и NekoSDK.exe), v2.8, v2.7, v2.6 и v2.5.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="История версий — NekoBход">
-  <meta property="og:description" content="Что менялось в NekoBход от v2.5 до v2.9.">
+  <meta property="og:description" content="Что менялось в NekoBход от v2.5 до v3.0.">
   <meta property="og:image" content="https://wyou25f.github.io/nekoobhod/assets/og-cover.png">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/nekobhod.ico" sizes="any">
@@ -46,8 +46,8 @@
       <div class="container">
         <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Версии</div>
         <h1>История версий</h1>
-        <p class="lead">NekoBход развивается быстро: от первых профилей до собственного языка NekoScript
-          и отдельного запускатора SDK. Актуальная версия — <strong>v2.9</strong>.</p>
+        <p class="lead">NekoBход развивается быстро: от первых профилей до стрелочного меню, собственного языка
+          NekoScript, покрытия сайтов и обновления приложения с вопросом «да/нет». Актуальная версия — <strong>v3.0</strong>.</p>
       </div>
     </section>
 
@@ -55,43 +55,89 @@
       <div class="container">
         <div class="version-card current" style="margin-bottom:34px">
           <div class="version-head">
-            <h2>v2.9</h2>
+            <h2>v3.0</h2>
             <span class="badge mint">Актуальная</span>
-            <span class="version-date">19 декабря 2026</span>
+            <span class="version-date">21 декабря 2026</span>
           </div>
-          <p class="lead" style="font-size:1rem;margin-bottom:16px">Язык NekoScript, стандартные ответы и
-            NekoSDK.exe с иконкой «ящик с котиком».</p>
+          <p class="lead" style="font-size:1rem;margin-bottom:16px">Стрелочное меню в духе Windows Terminal, покрытие сайтов,
+            честный TCP RTT-пинг, обновление приложения с вопросом «да/нет» и самостоятельный сайт со своими загрузками.</p>
           <ul>
-            <li><strong>NekoScript — программируемый псевдоязык SDK.</strong> Команды <code>команда{аргумент}</code>
-              и последовательности через <code>+</code>, <code>;</code> и <code> - </code>; комментарии
-              <code>"(текст в кавычках и скобках)"</code> (и старый <code>#</code>); переменные
-              <code>set{имя=значение}</code> / <code>$имя</code>, <code>unset</code>, <code>vars</code>;
-              ветвление <code>if / elseif / else / end</code>; циклы <code>repeat{N} / end</code> с
-              <code>break</code> / <code>continue</code>; <code>fail</code>, <code>assert</code>,
-              <code>language</code>; макросы и скрипты <code>.nkb</code>.</li>
-            <li><strong>Стандартный результат.</strong> Успех — <code>command successfully applied</code>;
-              ошибка — <code>an error occurred in a variable (see below)</code> и строкой ниже
-              <code>error: resource not found</code> (или <code>unknown command</code>, <code>invalid syntax</code>,
-              <code>invalid argument</code>, <code>permission denied</code>, <code>assertion failed</code> и др.).</li>
-            <li><strong>NekoSDK.exe</strong> — отдельный запускатор SDK (.NET Framework 4.x, авто-UAC) с иконкой
-              «фиолетовый ящик с инструментами, из которого вылазит белый котик». Режимы:
-              <code>NekoSDK.exe</code>, <code>NekoSDK.exe "run{demo.nkb}"</code>,
-              <code>NekoSDK.exe --no-elevate "..."</code>, <code>--help</code>.</li>
-            <li><strong>Установщик и сайт.</strong> Добавлены <code>NekoBhod-Setup.exe</code> со всеми компонентами
-              и многостраничный сайт проекта на GitHub Pages с документацией, версиями и загрузкой.
-              Установщик получил иконку «котик в строительной каске с гаечным ключом» и нативный лаунчер:
-              он проверяет .NET Framework 4.x и на чистой Windows 7 предлагает поставить .NET Framework 4.8.</li>
-            <li>Сохранено из v2.8: оптимизация пинга, списки FlowSeal/Faceit/Radmin/Minecraft, SDK-команды
-              <code>opt</code>/<code>bench</code>/<code>pin</code>/<code>unpin</code>.</li>
+            <li><strong>Меню на стрелках.</strong> Главное меню и подменю рисует <code>tools\nkb.exe ui pick</code>:
+              выбор ↑/↓ и Enter, быстрый ввод цифрой или буквой, подсказка к пункту и статус-бар. При недоступности VT
+              (Windows 7, старый conhost) автоматически включается прежнее текстовое меню с теми же пунктами.</li>
+            <li><strong>SDK как современный терминал.</strong> Строка ввода <code>ui line</code>: стрелки, Home/End,
+              Ctrl+A/E/U/K/W, история команд в <code>config\sdk.history</code> и Tab-подсказки; fallback на
+              <code>ReadLine</code>. Новые команды <code>update{check|apply|tg}</code> и
+              <code>coverage{check|fix|домен}</code>.</li>
+            <li><strong>Обновление приложения.</strong> При запуске <code>NekoBход.exe</code> или
+              <code>nekobhod.bat</code> (режим <code>update.ps1 -Startup</code>, раз в сутки) и по пункту
+              <code>[U]</code> версия из <code>VERSION</code> сравнивается с последним релизом GitHub; запасной
+              манифест — <code>docs\version.json</code>. При новой версии — вопрос «Скачать? да/нет», загрузка
+              установщика с проверкой размера и SHA-256 и запуск <code>NekoBhod-Setup.exe /D="папка"</code>.</li>
+            <li><strong>Покрытие сайтов <code>[C]</code>.</strong> <code>tools\coverage.ps1</code> проверяет, входят ли
+              сервисы в активные <code>hostlist</code>/<code>ipset</code>, не исключены ли они; <code>-Domain</code>,
+              <code>-Quiet</code> и <code>-Fix</code> дописывают пробелы в <code>hostlist-auto.txt</code>.
+              Добавлены <code>w.wiki</code>, <code>spotifycdn.com</code>, <code>claude.ai</code>,
+              <code>anthropic.com</code> — контрольная проверка 106/106.</li>
+            <li><strong>Пинг и скорость.</strong> <code>[4]</code> — TCP RTT по порту 443 (медиана из 3 замеров) вместо
+              ICMP. <code>latency.ps1</code>: три попытки, медианы DNS/TCP/TLS/TTFB, IPv4/IPv6, новые цели.
+              <code>speedtest.ps1</code>: до трёх холодных и двух тёплых попыток, порог 8%.
+              <code>strategy-test.ps1</code>: 11 целей, TCP RTT, jitter и score.</li>
+            <li><strong>Трей и автофикс.</strong> Быстрые действия старт/стоп/перезапуск, «Статус и диагностика»,
+              «Пинг и скорость», «Покрытие сайтов», автофикс и Telegram; тихая проверка обновлений и диалог
+              «да/нет». Автофикс проверяет покрытие перед исключением домена и делает третью попытку замера.</li>
+            <li><strong>Самостоятельный сайт.</strong> Свои страницы <code>manual.html</code>,
+              <code>sdk-manual.html</code>, <code>third-party.html</code>, <code>license.html</code>, загрузки в
+              <code>docs\download\</code> и манифест <code>docs\version.json</code>. GitHub остаётся ссылкой на
+              исходники и историю релизов; установщик и ZIP пересобраны под 3.0.</li>
+            <li>Сохранено из v2.9: NekoScript, <code>NekoSDK.exe</code>, установщик с иконкой котика в каске и
+              нативным лаунчером, 12 профилей, автосписок и автофикс.</li>
           </ul>
           <div class="version-links">
-            <a href="download.html">Скачать v2.9</a>
-            <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v2.9">Релиз на GitHub</a>
-            <a href="https://github.com/wyou25f/nekoobhod/releases/download/v2.9/nekobhod.zip">Портативный ZIP</a>
+            <a href="download.html">Скачать v3.0</a>
+            <a href="download/nekobhod.zip">Портативный ZIP</a>
+            <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v3.0">Релиз на GitHub</a>
           </div>
         </div>
 
         <ol class="timeline">
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="version-card">
+            <div class="version-head">
+              <h2>v2.9</h2>
+              <span class="version-date">19 декабря 2026</span>
+            </div>
+            <p class="lead" style="font-size:1rem;margin-bottom:16px">Язык NekoScript, стандартные ответы и
+              NekoSDK.exe с иконкой «ящик с котиком».</p>
+            <ul>
+              <li><strong>NekoScript — программируемый псевдоязык SDK.</strong> Команды <code>команда{аргумент}</code>
+                и последовательности через <code>+</code>, <code>;</code> и <code> - </code>; комментарии
+                <code>"(текст в кавычках и скобках)"</code> (и старый <code>#</code>); переменные
+                <code>set{имя=значение}</code> / <code>$имя</code>, <code>unset</code>, <code>vars</code>;
+                ветвление <code>if / elseif / else / end</code>; циклы <code>repeat{N} / end</code> с
+                <code>break</code> / <code>continue</code>; <code>fail</code>, <code>assert</code>,
+                <code>language</code>; макросы и скрипты <code>.nkb</code>.</li>
+              <li><strong>Стандартный результат.</strong> Успех — <code>command successfully applied</code>;
+                ошибка — <code>an error occurred in a variable (see below)</code> и строкой ниже
+                <code>error: resource not found</code> (или <code>unknown command</code>, <code>invalid syntax</code>,
+                <code>invalid argument</code>, <code>permission denied</code>, <code>assertion failed</code> и др.).</li>
+              <li><strong>NekoSDK.exe</strong> — отдельный запускатор SDK (.NET Framework 4.x, авто-UAC) с иконкой
+                «фиолетовый ящик с инструментами, из которого вылазит белый котик». Режимы:
+                <code>NekoSDK.exe</code>, <code>NekoSDK.exe "run{demo.nkb}"</code>,
+                <code>NekoSDK.exe --no-elevate "..."</code>, <code>--help</code>.</li>
+              <li><strong>Установщик и сайт.</strong> Добавлены <code>NekoBhod-Setup.exe</code> со всеми компонентами
+                и многостраничный сайт проекта на GitHub Pages с документацией, версиями и загрузкой.
+                Установщик получил иконку «котик в строительной каске с гаечным ключом» и нативный лаунчер:
+                он проверяет .NET Framework 4.x и на чистой Windows 7 предлагает поставить .NET Framework 4.8.</li>
+              <li>Сохранено из v2.8: оптимизация пинга, списки FlowSeal/Faceit/Radmin/Minecraft, SDK-команды
+                <code>opt</code>/<code>bench</code>/<code>pin</code>/<code>unpin</code>.</li>
+            </ul>
+            <div class="version-links">
+              <a href="https://github.com/wyou25f/nekoobhod/releases/tag/v2.9">Релиз v2.9 на GitHub</a>
+            </div>
+          </div>
+          </li>
           <li class="timeline-item">
             <span class="timeline-dot" aria-hidden="true"></span>
             <div class="version-card">
@@ -198,10 +244,11 @@
 
         <div class="callout mint" style="margin-top:30px">
           <div>
-            <strong>Все релизы и архивы</strong>
-            <p>Скачать любую версию, посмотреть полные списки изменений и исходники можно на
-              <a href="https://github.com/wyou25f/nekoobhod/releases">github.com/wyou25f/nekoobhod/releases</a>.
-              Свежая версия всегда доступна по ссылкам <code>/releases/latest/download/...</code>.</p>
+            <strong>Где скачать и что нового</strong>
+            <p>Свежая версия, размеры и SHA-256 — на странице <a href="download.html">«Скачать»</a>; там же
+              локальные <code>NekoBhod-Setup.exe</code> и <code>nekobhod.zip</code>. На GitHub остаются исходники,
+              теги и старые релизы. Программа сама проверяет новую версию при запуске (раз в сутки) и по пункту
+              <code>[U]</code>, используя GitHub API и запасной манифест <code>version.json</code> на сайте.</p>
           </div>
         </div>
       </div>
@@ -230,14 +277,14 @@
           </ul>
         </div>
         <div>
-          <h3>Проект</h3>
+                    <h3>Проект</h3>
           <ul>
             <li><a href="https://github.com/wyou25f/nekoobhod">GitHub</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/releases">Релизы</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/manual.md">Полное руководство</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/docs/sdk.md">Руководство SDK</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/THIRD-PARTY.md">Сторонние компоненты</a></li>
-            <li><a href="https://github.com/wyou25f/nekoobhod/blob/main/LICENSE">Лицензия MIT</a></li>
+            <li><a href="versions.html">Релизы и версии</a></li>
+            <li><a href="manual.html">Полное руководство</a></li>
+            <li><a href="sdk-manual.html">Руководство SDK</a></li>
+            <li><a href="third-party.html">Сторонние компоненты</a></li>
+            <li><a href="license.html">Лицензия MIT</a></li>
           </ul>
         </div>
       </div>
