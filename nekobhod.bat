@@ -1181,8 +1181,8 @@ rem ======================================================================
 :startup_update
 if not exist "%ROOT%tools\update.ps1" exit /b 0
 if /I "%NEKO_NO_UPDATE%"=="1" exit /b 0
-powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update.ps1" -Startup
-exit /b !ERRORLEVEL!
+start "" /b powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ROOT%tools\update.ps1" -Startup >nul 2>&1
+exit /b 0
 
 :pick
 set "PICKRC=1"
@@ -1354,46 +1354,11 @@ if not exist "%CONF%" (
 )
 findstr /C:"tcp_seq=-10000" "%CONF%" >nul 2>&1
 if not errorlevel 1 if exist "%ROOT%tools\migrate-config.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\migrate-config.ps1"
-rem Автообновление списков: не чаще раза в 7 дней, тихо и без задержки запуска.
-if exist "%NKB%" "%NKB%" autolists >nul 2>&1
-if not exist "%NKB%" if exist "%ROOT%tools\update-lists.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\update-lists.ps1" -Auto >nul 2>&1
-if not exist "%ROOT%config\autotune.state" (
-  set "AUTOTUNE_PS=%ROOT%tools\strategy-test.ps1"
-  set "AUTOTUNE_ARG=-FirstRun"
-  if not exist "!AUTOTUNE_PS!" (
-    set "AUTOTUNE_PS=%ROOT%tools\autotune.ps1"
-    set "AUTOTUNE_ARG="
-  )
-  if exist "!AUTOTUNE_PS!" (
-    echo.
-    echo   Первый запуск: перебираю стратегии по цифрам ^(TCP+TLS+TTFB^).
-    echo   Это занимает 1-3 минуты. Окно не закрывайте.
-    echo.
-    powershell -NoProfile -ExecutionPolicy Bypass -File "!AUTOTUNE_PS!" !AUTOTUNE_ARG!
-    if errorlevel 2 (
-      echo.
-      echo   Автоподбор не смог проверить стратегии. Используется текущий конфиг.
-    )
-    if errorlevel 1 (
-      if not errorlevel 2 (
-        echo.
-        echo   Рабочая стратегия не найдена. Используется текущий конфиг.
-        echo   Смотрите logs\strategy.log и logs\autotune.log.
-      )
-    )
-    echo.
-  )
-)
-if not exist "%ROOT%config\speedtest.state" (
-  if exist "%ROOT%tools\speedtest.ps1" (
-    echo.
-    echo   Первый запуск: выбираю самый быстрый рабочий вариант стратегии.
-    echo   Это ещё 1-3 минуты. Окно не закрывайте.
-    echo.
-    powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\speedtest.ps1"
-    echo.
-  )
-)
+# Автообновление списков: не чаще раза в 7 дней, тихо в фоне и без задержки запуска.
+if exist "%NKB%" start "" /b "%NKB%" autolists >nul 2>&1
+if not exist "%NKB%" if exist "%ROOT%tools\update-lists.ps1" start "" /b powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ROOT%tools\update-lists.ps1" -Auto >nul 2>&1
+rem Автоподбор и speedtest не запускаются при старте обхода: они долгие и
+rem останавливают движок. Запускайте их вручную из меню [S] или скриптами.
 if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
 if exist "%READYFILE%" del /q "%READYFILE%" >nul 2>&1
 if exist "%LOGFILE%" move /y "%LOGFILE%" "%LOGFILE%.old" >nul 2>&1
