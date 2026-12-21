@@ -114,7 +114,10 @@
               Windows не доверяет ему по умолчанию, поэтому SmartScreen может показать предупреждение:
               «Подробнее» → «Выполнить в любом случае». Если добавить сертификат в «Доверенные корневые
               центры сертификации», Windows начнёт показывать издателя и подпись станет проверенной.
-              SHA-256 сертификата: <code>9B492A81803029E2DB594E5B46D46104E52F642CF180CDBA782AD5E8E9FBFD5C</code>.</p>
+              SHA-256 сертификата: <code>9B492A81803029E2DB594E5B46D46104E52F642CF180CDBA782AD5E8E9FBFD5C</code>.
+              Сертификат приложен к релизу на GitHub, приватный ключ с ПК удалён.</p>
+            <p>Подлинность файлов также подтверждается GitHub Artifact Attestation (workflow
+              <code>Attest release files</code>): <code>gh attestation verify .\NekoBhod-Setup.exe --repo wyou25f/nekoobhod</code>.</p>
             <p>Проверка подписи и хэша в PowerShell:
               <code>Get-AuthenticodeSignature .\NekoBhod-Setup.exe</code> и
               <code>Get-FileHash .\NekoBhod-Setup.exe -Algorithm SHA256</code>.
