@@ -59,7 +59,7 @@
             <span class="tag">Рекомендуется</span>
             <img class="setup-icon" src="assets/nekobhod-setup-icon.png" alt="" width="64" height="64">
             <h2>Установщик</h2>
-            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,27 МБ (2 382 704 байт) · Windows 7 SP1–11 x64</p>
+            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,27 МБ (2 384 896 байт) · Windows 7 SP1–11 x64</p>
             <p>Красивый мастер установки со всеми компонентами и программой внутри. Создаёт ярлыки
               «NekoBход» и «NekoBход SDK», добавляет запись удаления и при желании сразу запускает программу.</p>
             <ul>
@@ -77,13 +77,13 @@
               Скачать установщик
             </a>
             <div class="hash-box">
-              SHA-256 установщика:<br><code>607D2A9201C8F614EED78CB35BC3BA6B43890F48A68793ED5DDC47E3673287F3</code>
+              SHA-256 установщика:<br><code>7665FEBD05AC3CA459E0B99B679F022145AA7737ECEA606C8F89185A74DF147B</code>
             </div>
           </article>
 
           <article class="download-card">
             <h2>Портативная версия</h2>
-            <p class="file-meta"><code>nekobhod.zip</code> · 2,09 МБ (2 195 430 байт) · без установки</p>
+            <p class="file-meta"><code>nekobhod.zip</code> · 2,10 МБ (2 199 790 байт) · без установки</p>
             <p>Полный архив со всеми компонентами, SDK и документацией. Распакуйте <strong>целиком</strong>
               в обычную папку, например <code>C:\NekoBход</code>, и запустите <code>NekoBход.exe</code>.
               Не запускайте прямо из ZIP.</p>
@@ -98,7 +98,7 @@
               Скачать nekobhod.zip
             </a>
             <div class="hash-box">
-              SHA-256 архива:<br><code>77128039AE2115AD7B9A3DB55B96B69FB31106EFDD3CBE2FFCA86C572DF5F6DB</code>
+              SHA-256 архива:<br><code>93573C3776E4D07E4227024D7EAEBB932AD1CC8EB7C3A68A7581541CEB33E4E1</code>
             </div>
             <p class="small muted" style="margin-top:16px">Все версии, размеры и хэши — на странице
               <a href="versions.html">«Версии»</a>, исходники — на <a href="https://github.com/wyou25f/nekoobhod">GitHub</a>.
@@ -108,19 +108,19 @@
 
         <div class="callout amber" style="margin-top:24px">
           <div>
-            <strong>SmartScreen, подпись и антивирус</strong>
-            <p>Наши exe-файлы подписаны бесплатным самоподписанным сертификатом
-              <code>NekoBhod Open Source</code> (файл <a href="nekobhod-codesign.cer">nekobhod-codesign.cer</a>).
-              Windows не доверяет ему по умолчанию, поэтому SmartScreen может показать предупреждение:
-              «Подробнее» → «Выполнить в любом случае». Если добавить сертификат в «Доверенные корневые
-              центры сертификации», Windows начнёт показывать издателя и подпись станет проверенной.
-              SHA-256 сертификата: <code>9B492A81803029E2DB594E5B46D46104E52F642CF180CDBA782AD5E8E9FBFD5C</code>.
-              Сертификат приложен к релизу на GitHub, приватный ключ с ПК удалён.</p>
-            <p>Подлинность файлов также подтверждается GitHub Artifact Attestation (workflow
+            <strong>SmartScreen, подлинность и антивирус</strong>
+            <p>Windows может показать предупреждение SmartScreen: «Подробнее» →
+              «Выполнить в любом случае». Текущая сборка установщика не подписана кодом:
+              приватный ключ самоподписанного сертификата <code>NekoBhod Open Source</code>
+              удалён с ПК. Публичный сертификат (<a href="nekobhod-codesign.cer">nekobhod-codesign.cer</a>,
+              SHA-256 <code>9B492A81803029E2DB594E5B46D46104E52F642CF180CDBA782AD5E8E9FBFD5C</code>)
+              оставлен для проверки прежних сборок и приложен к релизу на GitHub.</p>
+            <p>Подлинность текущих файлов подтверждается GitHub Artifact Attestation (workflow
               <code>Attest release files</code>): <code>gh attestation verify .\NekoBhod-Setup.exe --repo wyou25f/nekoobhod</code>.</p>
-            <p>Проверка подписи и хэша в PowerShell:
-              <code>Get-AuthenticodeSignature .\NekoBhod-Setup.exe</code> и
-              <code>Get-FileHash .\NekoBhod-Setup.exe -Algorithm SHA256</code>.
+            <p>Проверка хэша в PowerShell:
+              <code>Get-FileHash .\NekoBhod-Setup.exe -Algorithm SHA256</code>;
+              <code>Get-AuthenticodeSignature .\NekoBhod-Setup.exe</code> для текущей сборки
+              вернёт <code>NotSigned</code> — это ожидаемо.
               Антивирусы иногда реагируют на драйвер WinDivert как на Riskware/PUA — это ожидаемое
               поведение инструмента перехвата пакетов.</p>
           </div>
