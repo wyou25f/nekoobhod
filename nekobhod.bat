@@ -1181,7 +1181,7 @@ rem ======================================================================
 :startup_update
 if not exist "%ROOT%tools\update.ps1" exit /b 0
 if /I "%NEKO_NO_UPDATE%"=="1" exit /b 0
-start "" /b powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ROOT%tools\update.ps1" -Startup >nul 2>&1
+start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ROOT%tools\update.ps1" -Startup >nul 2>&1
 exit /b 0
 
 :pick
@@ -1354,9 +1354,9 @@ if not exist "%CONF%" (
 )
 findstr /C:"tcp_seq=-10000" "%CONF%" >nul 2>&1
 if not errorlevel 1 if exist "%ROOT%tools\migrate-config.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\migrate-config.ps1"
-# Автообновление списков: не чаще раза в 7 дней, тихо в фоне и без задержки запуска.
+rem Автообновление списков: не чаще раза в 7 дней, тихо в фоне и без задержки запуска.
 if exist "%NKB%" start "" /b "%NKB%" autolists >nul 2>&1
-if not exist "%NKB%" if exist "%ROOT%tools\update-lists.ps1" start "" /b powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ROOT%tools\update-lists.ps1" -Auto >nul 2>&1
+if not exist "%NKB%" if exist "%ROOT%tools\update-lists.ps1" start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ROOT%tools\update-lists.ps1" -Auto >nul 2>&1
 rem Автоподбор и speedtest не запускаются при старте обхода: они долгие и
 rem останавливают движок. Запускайте их вручную из меню [S] или скриптами.
 if exist "%PIDFILE%" del /q "%PIDFILE%" >nul 2>&1
