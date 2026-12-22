@@ -46,7 +46,7 @@
       <div class="container">
         <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Версии</div>
         <h1>История версий</h1>
-        <p class="lead">NekoBход развивается быстро: от первых профилей до стрелочного меню, собственного языка
+        <p class="lead">NekoBход развивается быстро: от первых профилей до анимированного стрелочного меню, собственного языка
           NekoScript, покрытия сайтов и обновления приложения с вопросом «да/нет». Актуальная версия — <strong>v3.0</strong>.</p>
       </div>
     </section>
@@ -59,12 +59,17 @@
             <span class="badge mint">Актуальная</span>
             <span class="version-date">21 декабря 2026</span>
           </div>
-          <p class="lead" style="font-size:1rem;margin-bottom:16px">Стрелочное меню в духе Windows Terminal, покрытие сайтов,
-            честный TCP RTT-пинг, обновление приложения с вопросом «да/нет» и самостоятельный сайт со своими загрузками.</p>
+          <p class="lead" style="font-size:1rem;margin-bottom:16px">Анимированное стрелочное меню в духе Windows Terminal, покрытие сайтов,
+            честный TCP RTT-пинг 10 сервисов, обновление приложения с вопросом «да/нет» и самостоятельный сайт со своими загрузками.</p>
           <ul>
             <li><strong>Меню на стрелках.</strong> Главное меню и подменю рисует <code>tools\nkb.exe ui pick</code>:
               выбор ↑/↓ и Enter, быстрый ввод цифрой или буквой, подсказка к пункту и статус-бар. При недоступности VT
               (Windows 7, старый conhost) автоматически включается прежнее текстовое меню с теми же пунктами.</li>
+            <li><strong>Внешний вид и анимации.</strong> Градиентные рамки баннера и меню, пульс статуса в шапке picker,
+              волновой спиннер с подписью «Запуск обхода» / «Остановка обхода» / «Замер задержки», подсказка о состоянии
+              обхода под меню. Анимации включаются только при доступном VT. <code>NekoSDK.exe</code> снова собран
+              с иконкой «ящик с котиком» (7 размеров 16–256), а <code>tools\nkb.exe</code> и <code>tools\tray.exe</code>
+              получили иконку кота.</li>
             <li><strong>SDK как современный терминал.</strong> Строка ввода <code>ui line</code>: стрелки, Home/End,
               Ctrl+A/E/U/K/W, история команд в <code>config\sdk.history</code> и Tab-подсказки; fallback на
               <code>ReadLine</code>. Новые команды <code>update{check|apply|tg}</code> и
@@ -79,15 +84,19 @@
               <code>-Quiet</code> и <code>-Fix</code> дописывают пробелы в <code>hostlist-auto.txt</code>.
               Добавлены <code>w.wiki</code>, <code>spotifycdn.com</code>, <code>claude.ai</code>,
               <code>anthropic.com</code> — контрольная проверка 106/106.</li>
-            <li><strong>Пинг и скорость.</strong> <code>[4]</code> — TCP RTT по порту 443 (медиана из 3 замеров) вместо
-              ICMP. <code>latency.ps1</code>: три попытки, медианы DNS/TCP/TLS/TTFB, IPv4/IPv6, новые цели.
-              <code>speedtest.ps1</code>: до трёх холодных и двух тёплых попыток, порог 8%.
+            <li><strong>Честный пинг и скорость.</strong> <code>[4]</code> — 10 сервисов параллельно: TCP RTT по порту 443
+              (медиана из 3 замеров), джиттер, оценка, шкала и итоговая строка. DNS резолвится один раз до замеров,
+              поэтому адреса-заглушки <code>0.0.0.0</code> и таймауты не дают фальшивых 0 мс, а при выключенном обходе
+              выводится предупреждение. <code>latency.ps1</code>: три попытки, медианы DNS/TCP/TLS/TTFB, IPv4/IPv6,
+              новые цели. <code>speedtest.ps1</code>: до трёх холодных и двух тёплых попыток, порог 8%.
               <code>strategy-test.ps1</code>: 11 целей, TCP RTT, jitter и score.</li>
             <li><strong>Трей и автофикс.</strong> Быстрые действия старт/стоп/перезапуск, «Статус и диагностика»,
               «Пинг и скорость», «Покрытие сайтов», автофикс и Telegram; тихая проверка обновлений и диалог
-              «да/нет». Автофикс проверяет покрытие перед исключением домена и делает третью попытку замера.
-              Instagram, Facebook и WhatsApp чинятся через DoH-закрепление адресов в hosts, а для Wikipedia
-              проверяются резервные адреса Wikimedia, если основной теряет пакеты.</li>
+              «да/нет». Сторож следит за Discord, YouTube, Modrinth (+ API), GitHub, X и Cloudflare: два цикла
+              сбоев подряд запускают полный автофикс (не чаще раза в 20 минут). Автофикс проверяет покрытие перед
+              исключением домена, расширен список защищённых сервисов (Google, YouTube, Cloudflare, Telegram и др.),
+              добавлены проверки сайта YouTube, Google и Cloudflare; Instagram, Facebook и WhatsApp чинятся через
+              DoH-закрепление адресов в hosts, а для Wikipedia проверяются резервные адреса Wikimedia.</li>
             <li><strong>Стабильный обход Cloudflare.</strong> Из стратегий убран <code>tcp_seq=-10000</code>,
               который на Ростелекоме оставлял только YouTube/Google и ломал Discord, X, CurseForge и Cloudflare.
               Старые конфиги мигрируют автоматически (<code>tools\migrate-config.ps1</code>), автоподбор и

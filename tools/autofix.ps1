@@ -41,7 +41,7 @@ $coverage = Join-Path $root 'tools\coverage.ps1'
 $baseline = @()
 # Эти домены должны идти через обход: автофикс никогда не исключает их сам.
 $protected = @(
-    'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'googleusercontent.com', 'youtube-nocookie.com',
+    'google.com', 'googleapis.com', 'gstatic.com', 'googleusercontent.com', 'youtube-nocookie.com',
     'modrinth.com', 'curseforge.com', 'forgecdn.net',
     'discord.com', 'discordapp.com', 'discordapp.net', 'discord.gg', 'discord.media', 'discordcdn.com', 'discordactivities.com', 'discordsays.com',
     'x.com', 'twitter.com', 'twimg.com', 't.co',
@@ -51,7 +51,8 @@ $protected = @(
     'reddit.com', 'redd.it', 'redditmedia.com', 'redditstatic.com',
     'cloudflare.com', 'cloudflare-dns.com',
     'wikipedia.org', 'wikimedia.org',
-    'telegram.org', 't.me', 'telegram.me',
+    'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'yt.be',
+    'telegram.org', 't.me', 'telegram.me', 'telegram-cdn.org', 'cdn-telegram.org', 'telesco.pe',
     'instagram.com', 'cdninstagram.com', 'facebook.com', 'facebook.net', 'fbcdn.net', 'whatsapp.com', 'whatsapp.net', 'meta.com',
     'spotify.com', 'scdn.co', 'spotifycdn.com',
     'tiktok.com', 'tiktokcdn.com', 'tiktokv.com', 'ttwstatic.com', 'byteoversea.com', 'bytedance.com',
@@ -107,6 +108,9 @@ $wikiFallbackIps = @('208.80.153.224', '103.102.166.224', '185.15.58.224')
 
 $targets = @(
     @{ Name = 'YouTube';    Hosts = @('i.ytimg.com', 'i1.ytimg.com', 'i2.ytimg.com', 'i3.ytimg.com', 'i4.ytimg.com', 'i9.ytimg.com', 'img.youtube.com', 's.ytimg.com', 'yt3.ggpht.com', 'yt4.ggpht.com', 'yt3.googleusercontent.com'); Probe = $true },
+    @{ Name = 'YouTube сайт'; Hosts = @('www.youtube.com', 'youtube.com', 'm.youtube.com', 'youtu.be') },
+    @{ Name = 'Google';     Hosts = @('www.google.com', 'google.com') },
+    @{ Name = 'Cloudflare'; Hosts = @('www.cloudflare.com', 'cloudflare.com') },
     @{ Name = 'Modrinth';   Hosts = @('modrinth.com', 'api.modrinth.com', 'cdn.modrinth.com', 'cdn-raw.modrinth.com', 'launcher-files.modrinth.com') },
     @{ Name = 'CurseForge'; Hosts = @('www.curseforge.com', 'api.curseforge.com', 'edge.forgecdn.net', 'mediafilez.forgecdn.net') },
     @{ Name = 'Discord';    Hosts = @('discord.com', 'cdn.discordapp.com', 'media.discordapp.net', 'gateway.discord.gg') },

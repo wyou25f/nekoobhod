@@ -46,7 +46,8 @@
       <div class="container">
         <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span>Скачать</div>
         <h1>Скачать NekoBход 3.0</h1>
-        <p class="lead">Актуальная версия 3.0 для Windows 7 SP1–11 x64. Установщик уже содержит все компоненты:
+        <p class="lead">Актуальная версия 3.0 для Windows 7 SP1–11 x64: анимированное стрелочное меню, честный
+          пинг 10 сервисов и покрытие сайтов. Установщик уже содержит все компоненты:
           движок zapret2, драйвер WinDivert, списки, NekoBход SDK с языком NekoScript и документацию.
           При запуске программа сама проверяет новую версию и спрашивает «Скачать? да/нет».</p>
       </div>
@@ -59,7 +60,7 @@
             <span class="tag">Рекомендуется</span>
             <img class="setup-icon" src="assets/nekobhod-setup-icon.png" alt="" width="64" height="64">
             <h2>Установщик</h2>
-            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,27 МБ (2 384 896 байт) · Windows 7 SP1–11 x64</p>
+            <p class="file-meta"><code>NekoBhod-Setup.exe</code> · 2,36 МБ (2 473 984 байт) · Windows 7 SP1–11 x64</p>
             <p>Красивый мастер установки со всеми компонентами и программой внутри. Создаёт ярлыки
               «NekoBход» и «NekoBход SDK», добавляет запись удаления и при желании сразу запускает программу.</p>
             <ul>
@@ -77,13 +78,13 @@
               Скачать установщик
             </a>
             <div class="hash-box">
-              SHA-256 установщика:<br><code>B65BE5DF0B186F3DA464B144E1F57A31FF8F531EFD8606608AB800450D36BFCF</code>
+              SHA-256 установщика:<br><code>19FC1BAEAE2A41D9836238F4E3B1100991B7FA42D8AB20E601546C9BD9E11B4F</code>
             </div>
           </article>
 
           <article class="download-card">
             <h2>Портативная версия</h2>
-            <p class="file-meta"><code>nekobhod.zip</code> · 2,10 МБ (2 199 627 байт) · без установки</p>
+            <p class="file-meta"><code>nekobhod.zip</code> · 2,18 МБ (2 288 377 байт) · без установки</p>
             <p>Полный архив со всеми компонентами, SDK и документацией. Распакуйте <strong>целиком</strong>
               в обычную папку, например <code>C:\NekoBход</code>, и запустите <code>NekoBход.exe</code>.
               Не запускайте прямо из ZIP.</p>
@@ -98,7 +99,7 @@
               Скачать nekobhod.zip
             </a>
             <div class="hash-box">
-              SHA-256 архива:<br><code>18ACD3CA0FB9F7C190D0BD6D63FD586BE175442507422AB37E29B2CEC852FFBE</code>
+              SHA-256 архива:<br><code>73E7C54125B54E94E276B27F8CA99F80E362FACD3C8AEE69489AE8FB7EAA34C9</code>
             </div>
             <p class="small muted" style="margin-top:16px">Все версии, размеры и хэши — на странице
               <a href="versions.html">«Версии»</a>, исходники — на <a href="https://github.com/wyou25f/nekoobhod">GitHub</a>.
@@ -110,17 +111,19 @@
           <div>
             <strong>SmartScreen, подлинность и антивирус</strong>
             <p>Windows может показать предупреждение SmartScreen: «Подробнее» →
-              «Выполнить в любом случае». Текущая сборка установщика не подписана кодом:
-              приватный ключ самоподписанного сертификата <code>NekoBhod Open Source</code>
-              удалён с ПК. Публичный сертификат (<a href="nekobhod-codesign.cer">nekobhod-codesign.cer</a>,
-              SHA-256 <code>9B492A81803029E2DB594E5B46D46104E52F642CF180CDBA782AD5E8E9FBFD5C</code>)
+              «Выполнить в любом случае». Текущая сборка не подписана кодом: приватный ключ самоподписанного
+              сертификата <code>NekoBhod Open Source</code> удалён с ПК. Пересобранные в этой версии
+              <code>NekoBhod-Setup.exe</code>, <code>NekoSDK.exe</code>, <code>tools\nkb.exe</code> и
+              <code>tools\tray.exe</code> не имеют подписи (<code>Get-AuthenticodeSignature</code> вернёт
+              <code>NotSigned</code>), а прежний <code>NekoBход.exe</code> несёт старую самоподписанную подпись,
+              которой Windows не доверяет. Публичный сертификат
+              (<a href="nekobhod-codesign.cer">nekobhod-codesign.cer</a>, SHA-256
+              <code>9B492A81803029E2DB594E5B46D46104E52F642CF180CDBA782AD5E8E9FBFD5C</code>)
               оставлен для проверки прежних сборок и приложен к релизу на GitHub.</p>
-            <p>Подлинность текущих файлов подтверждается GitHub Artifact Attestation (workflow
+            <p>Подлинность текущих файлов подтверждается SHA-256 и GitHub Artifact Attestation (workflow
               <code>Attest release files</code>): <code>gh attestation verify .\NekoBhod-Setup.exe --repo wyou25f/nekoobhod</code>.</p>
             <p>Проверка хэша в PowerShell:
-              <code>Get-FileHash .\NekoBhod-Setup.exe -Algorithm SHA256</code>;
-              <code>Get-AuthenticodeSignature .\NekoBhod-Setup.exe</code> для текущей сборки
-              вернёт <code>NotSigned</code> — это ожидаемо.
+              <code>Get-FileHash .\NekoBhod-Setup.exe -Algorithm SHA256</code>.
               Антивирусы иногда реагируют на драйвер WinDivert как на Riskware/PUA — это ожидаемое
               поведение инструмента перехвата пакетов.</p>
           </div>
@@ -144,15 +147,15 @@
             <div class="step-num">02</div>
             <h3>Включите обход</h3>
             <p>Выберите стрелками <code>[1] Запустить обход</code> и нажмите Enter (или сразу нажмите
-              <code>1</code>). При первом запуске идёт автоподбор стратегии (1–3 минуты) и замер скорости —
-              дальше всё запускается быстро.</p>
+              <code>1</code>). Обход стартует сразу, без долгого подбора; автоподбор стратегии и замер
+              скорости запускаются вручную в меню <code>[S]</code>.</p>
           </div>
           <div class="step">
             <div class="step-num">03</div>
             <h3>Проверьте сайты</h3>
             <p>Пункт <code>[5]</code> проверяет реальные HTTPS-запросы, <code>[C]</code> — покрытие сайтов,
-              <code>[4]</code> — честный TCP RTT-пинг. Если вкладка не открылась — закройте её и откройте заново.
-              SDK запускается ярлыком <code>NekoBход SDK</code>.</p>
+              <code>[4]</code> — честный TCP RTT-пинг 10 сервисов с джиттером. Если вкладка не открылась —
+              закройте её и откройте заново. SDK запускается ярлыком <code>NekoBход SDK</code>.</p>
           </div>
         </div>
       </div>
@@ -170,7 +173,7 @@
               <li><strong>Компоненты:</strong> .NET Framework 4.x (установщик сам предложит .NET 4.8, если
                 его нет) и PowerShell 5.1. На Windows 8 и новее .NET 4.x уже входит в систему; на чистой
                 Windows 7 SP1 дополнительно нужен WMF 5.1 для PowerShell 5.1.</li>
-              <li><strong>Место:</strong> около 6 МБ на диске; установщик и архив — 2,1–2,3 МБ.</li>
+              <li><strong>Место:</strong> около 6 МБ на диске; установщик и архив — 2,2–2,4 МБ.</li>
               <li><strong>ARM64:</strong> Windows 11 ARM64 — только через x64-эмуляцию и <code>arm64\install-arm64.bat</code>.</li>
             </ul>
             <a class="btn btn-secondary btn-sm" href="requirements.html">Подробные требования →</a>

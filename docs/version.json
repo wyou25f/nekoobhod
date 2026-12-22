@@ -6,15 +6,15 @@
   "assets": [
     {
       "name": "NekoBhod-Setup.exe",
-      "size": 2384896,
-      "sha256": "B65BE5DF0B186F3DA464B144E1F57A31FF8F531EFD8606608AB800450D36BFCF",
+      "size": 2473984,
+      "sha256": "19FC1BAEAE2A41D9836238F4E3B1100991B7FA42D8AB20E601546C9BD9E11B4F",
       "url": "https://wyou25f.github.io/nekoobhod/download/NekoBhod-Setup.exe",
       "github_url": "https://github.com/wyou25f/nekoobhod/releases/download/v3.0/NekoBhod-Setup.exe"
     },
     {
       "name": "nekobhod.zip",
-      "size": 2199627,
-      "sha256": "18ACD3CA0FB9F7C190D0BD6D63FD586BE175442507422AB37E29B2CEC852FFBE",
+      "size": 2288377,
+      "sha256": "73E7C54125B54E94E276B27F8CA99F80E362FACD3C8AEE69489AE8FB7EAA34C9",
       "url": "https://wyou25f.github.io/nekoobhod/download/nekobhod.zip",
       "github_url": "https://github.com/wyou25f/nekoobhod/releases/download/v3.0/nekobhod.zip"
     }

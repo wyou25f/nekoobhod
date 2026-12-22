@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
@@ -565,7 +566,7 @@ namespace NekoBhod
             if (!TryReadPidFile(pidPath, out pid)) return 1;
 
             Stopwatch sw = Stopwatch.StartNew();
-            Spinner spin = doSpin ? new Spinner() : null;
+            Spinner spin = doSpin ? new Spinner("Запуск обхода") : null;
             try
             {
                 while (true)
@@ -598,7 +599,7 @@ namespace NekoBhod
             }
 
             Stopwatch sw = Stopwatch.StartNew();
-            Spinner spin = doSpin ? new Spinner() : null;
+            Spinner spin = doSpin ? new Spinner("Остановка обхода") : null;
             try
             {
                 while (true)
@@ -622,19 +623,19 @@ namespace NekoBhod
             }
         }
 
-        private static int TcpRtt(string host, int port, int timeoutMs)
+        private static int TcpRtt(IPAddress ip, int port, int timeoutMs)
         {
             try
             {
                 using (TcpClient client = new TcpClient())
                 {
                     Stopwatch sw = Stopwatch.StartNew();
-                    IAsyncResult ar = client.BeginConnect(host, port, null, null);
+                    IAsyncResult ar = client.BeginConnect(ip, port, null, null);
                     if (!ar.AsyncWaitHandle.WaitOne(timeoutMs)) return -1;
                     client.EndConnect(ar);
                     sw.Stop();
-                    int ms = (int)sw.ElapsedMilliseconds;
-                    return ms < 0 ? 0 : ms;
+                    long ms = sw.ElapsedMilliseconds;
+                    return ms <= 0 ? 1 : (int)ms;
                 }
             }
             catch { return -1; }
@@ -649,36 +650,105 @@ namespace NekoBhod
             return ok[ok.Count / 2];
         }
 
+        private static bool EngineRunning()
+        {
+            try
+            {
+                string root = RootDir;
+                int pid;
+                if (TryReadPidFile(Path.Combine(root, "nekobhod.winpid"), out pid) &&
+                    string.Equals(ProcessNameOf(pid), "winws2", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            catch { }
+            return false;
+        }
+
+        private sealed class PingSample
+        {
+            public int Median = -1;
+            public int Min = -1;
+            public int Max = -1;
+            public int OkCount = 0;
+            public bool DnsFail = false;
+            public bool DnsBlocked = false;
+        }
+
         // Real network ping for HTTPS services: TCP connect RTT (median of 3),
         // not ICMP (often dropped by providers and reported as fake 0 ms).
         private static int CmdPing(string[] args)
         {
             bool doSpin = args.Length > 1 && string.Equals(args[1], "spin", StringComparison.OrdinalIgnoreCase);
-            string[] labels = { "YouTube", "Discord", "Telegram Web", "Google", "Cloudflare", "GitHub" };
-            string[] hosts = { "www.youtube.com", "discord.com", "web.telegram.org", "www.google.com", "www.cloudflare.com", "github.com" };
-            int[] results = new int[hosts.Length];
-            for (int i = 0; i < results.Length; i++) results[i] = -2;
+            string[] labels = { "YouTube", "Discord", "Instagram", "Google", "Cloudflare", "GitHub", "X", "Wikipedia", "Modrinth", "Steam" };
+            string[] hosts = { "www.youtube.com", "discord.com", "www.instagram.com", "www.google.com", "www.cloudflare.com", "github.com", "x.com", "www.wikipedia.org", "api.modrinth.com", "store.steampowered.com" };
+            PingSample[] results = new PingSample[hosts.Length];
+            for (int i = 0; i < results.Length; i++) results[i] = new PingSample();
             Thread[] threads = new Thread[hosts.Length];
             for (int i = 0; i < hosts.Length; i++)
             {
                 int idx = i;
                 Thread th = new Thread(delegate()
                 {
+                    // DNS-резолв делаем один раз до замеров: иначе медленный DNS
+                    // попадал в RTT, а адрес-заглушка 0.0.0.0 давала фальшивые 0 мс.
+                    IPAddress ip = null;
+                    bool blocked = false;
+                    try
+                    {
+                        IPAddress[] addrs = Dns.GetHostAddresses(hosts[idx]);
+                        foreach (IPAddress a in addrs)
+                        {
+                            if (a.AddressFamily != AddressFamily.InterNetwork) continue;
+                            byte[] b = a.GetAddressBytes();
+                            if (b[0] == 0 || b[0] == 127 || b[0] >= 224 || (b[0] == 169 && b[1] == 254))
+                            {
+                                if (b[0] == 0 || b[0] == 127) blocked = true;
+                                continue;
+                            }
+                            ip = a;
+                            break;
+                        }
+                    }
+                    catch { }
+                    if (ip == null)
+                    {
+                        results[idx].DnsFail = true;
+                        results[idx].DnsBlocked = blocked;
+                        return;
+                    }
                     int[] samples = new int[3];
+                    for (int z = 0; z < samples.Length; z++) samples[z] = -1;
+                    int ok = 0;
                     for (int s = 0; s < samples.Length; s++)
                     {
-                        samples[s] = TcpRtt(hosts[idx], 443, 1800);
-                        if (samples[s] < 0) { break; }
+                        int rtt = TcpRtt(ip, 443, 1800);
+                        if (rtt < 0) { samples[s] = -1; break; }
+                        samples[s] = rtt;
+                        ok++;
                         if (s == 0) Thread.Sleep(35);
                     }
-                    results[idx] = MedianValue(samples);
+                    results[idx].OkCount = ok;
+                    int med = MedianValue(samples);
+                    results[idx].Median = med;
+                    if (med >= 0)
+                    {
+                        int min = -1, max = -1;
+                        foreach (int v in samples)
+                        {
+                            if (v < 0) continue;
+                            if (min < 0 || v < min) min = v;
+                            if (v > max) max = v;
+                        }
+                        results[idx].Min = min;
+                        results[idx].Max = max;
+                    }
                 });
                 th.IsBackground = true;
                 threads[idx] = th;
                 th.Start();
             }
             Stopwatch sw = Stopwatch.StartNew();
-            Spinner spin = doSpin ? new Spinner() : null;
+            Spinner spin = doSpin ? new Spinner("Замер задержки") : null;
             try
             {
                 while (sw.ElapsedMilliseconds < 6500)
@@ -697,24 +767,83 @@ namespace NekoBhod
             {
                 if (spin != null) spin.Dispose();
             }
-            Console.WriteLine("  Сервис               TCP RTT (443)   Оценка");
-            Console.WriteLine("  ------------------   -------------   ----------------");
+
+            bool vt = false;
+            try { vt = !Console.IsOutputRedirected && EnableVt(); } catch { }
+            bool utf8 = true;
+            try { utf8 = Console.OutputEncoding.CodePage == 65001; } catch { }
+            string barOn = utf8 ? "█" : "#";
+            string barOff = utf8 ? "░" : "-";
+
+            if (!EngineRunning())
+            {
+                Console.WriteLine("  " + (vt ? Gold : "") + "Обход выключен — замер идёт напрямую, без обхода." + (vt ? R : ""));
+                Console.WriteLine();
+            }
+            Console.WriteLine("  Сервис               TCP RTT   Джиттер   Оценка       Шкала");
+            Console.WriteLine("  ------------------   -------   -------   ----------   ----------");
+            int okCount = 0;
+            int bestIdx = -1;
+            List<int> medians = new List<int>();
             for (int i = 0; i < hosts.Length; i++)
             {
-                int ms = results[i];
+                PingSample ps = results[i];
+                if (ps.DnsFail)
+                {
+                    string why = ps.DnsBlocked ? "DNS-заглушка 0.0.0.0" : "DNS не ответил";
+                    Console.WriteLine(string.Format("  {0,-20} {1,5}       {2,-9}   {3}", labels[i], "—", "—", why));
+                    continue;
+                }
+                int ms = ps.Median;
                 if (ms >= 0)
                 {
-                    string verdict = ms <= 60 ? "отлично" : (ms <= 120 ? "нормально" : (ms <= 220 ? "высокий" : "далеко"));
-                    Console.WriteLine(string.Format("  {0,-20} {1,5} мс        {2}", labels[i], ms, verdict));
+                    okCount++;
+                    medians.Add(ms);
+                    if (bestIdx < 0 || ms < results[bestIdx].Median) bestIdx = i;
+                    string verdict;
+                    string color;
+                    if (ps.OkCount < 2) { verdict = "нестабильно"; color = Gold; }
+                    else
+                    {
+                        verdict = ms <= 60 ? "отлично" : (ms <= 120 ? "нормально" : (ms <= 220 ? "высокий" : "далеко"));
+                        color = ms <= 60 ? Mint : (ms <= 120 ? Gold : Pink);
+                    }
+                    int jitter = (ps.OkCount >= 2 && ps.Max >= 0 && ps.Min >= 0) ? (ps.Max - ps.Min) : 0;
+                    int filled = Math.Min(10, Math.Max(1, (ms + 19) / 20));
+                    string bar = Rep(barOn, filled) + Rep(barOff, 10 - filled);
+                    string jitText = ps.OkCount >= 2 ? string.Format("{0,4} мс", jitter) : "   —    ";
+                    string row = string.Format("  {0,-20} {1,4} мс   {2}   {3,-10}   {4}",
+                        labels[i], ms, jitText, verdict, bar);
+                    if (vt)
+                    {
+                        string head = string.Format("  {0,-20} ", labels[i]);
+                        string mid = string.Format(" {0,4} мс   {1}   ", ms, jitText);
+                        string ver = string.Format("{0,-10}", verdict);
+                        Console.WriteLine(head + Bold + color + mid + R + color + ver + R + Dim + "   " + color + bar + R);
+                    }
+                    else Console.WriteLine(row);
                 }
                 else
                 {
-                    Console.WriteLine(string.Format("  {0,-20} {1,5}        {2}", labels[i], "нет", "порт 443 не ответил"));
+                    Console.WriteLine(string.Format("  {0,-20} {1,5}       {2,-9}   {3}", labels[i], "нет", "—", "нет ответа"));
                 }
             }
             Console.WriteLine();
+            int medAll = medians.Count > 0 ? MedianValue(medians.ToArray()) : -1;
+            if (okCount == hosts.Length && medAll >= 0)
+            {
+                string sum = string.Format("  Итог: все {0} сервисов отвечают · медиана {1} мс · быстрее всего {2} ({3} мс)",
+                    hosts.Length, medAll, labels[bestIdx], results[bestIdx].Median);
+                Console.WriteLine(vt ? (Mint + Bold + "  ✦ " + R + Mint + sum.Substring(2) + R) : sum);
+            }
+            else
+            {
+                string sum = string.Format("  Итог: отвечают {0} из {1} сервисов{2} · проверьте [P] и [F]",
+                    okCount, hosts.Length, medAll >= 0 ? (", медиана " + medAll + " мс") : "");
+                Console.WriteLine(vt ? (Gold + Bold + "  ✦ " + R + Gold + sum.Substring(2) + R) : sum);
+            }
             Console.WriteLine("  TCP RTT — реальная задержка сети до сервера (как ping, но по TCP 443).");
-            Console.WriteLine("  Открытие сайта добавляет TLS и ответ сервера: смотрите [P].");
+            Console.WriteLine("  Джиттер — разброс между замерами; открытие сайта добавляет TLS: смотрите [P].");
             return 0;
         }
 
@@ -942,6 +1071,22 @@ namespace NekoBhod
         private const string Gold = Esc + "38;5;222m";
         private const string PillOn = Esc + "48;5;54m" + Esc + "38;5;157m" + Esc + "1m";
         private const string PillOff = Esc + "48;5;54m" + Esc + "38;5;218m" + Esc + "1m";
+        private const string Accent = Esc + "38;5;99m";
+
+        private static string UiVersion()
+        {
+            try
+            {
+                string p = Path.Combine(RootDir, "VERSION");
+                if (File.Exists(p))
+                {
+                    string v = File.ReadAllText(p).Trim();
+                    if (v.Length > 0) return v;
+                }
+            }
+            catch { }
+            return "3.0";
+        }
 
         private static string Rep(string s, int n)
         {
@@ -963,18 +1108,23 @@ namespace NekoBhod
         private static void UiBanner(bool animate)
         {
             const int W = 90;
+            string ver = UiVersion();
             const string title = " NekoBход · уютный обход DPI ";
             int tl = (W - title.Length) / 2;
             int tr = W - title.Length - tl;
             Console.WriteLine();
-            Console.WriteLine("  " + Lilac + "╭" + Rep("─", tl) + Pink + Bold + title + R + Lilac + Rep("─", tr) + "╮" + R);
+            int ql = tl / 2, qr = tr / 2;
+            Console.WriteLine("  " + Accent + "╭" + Lilac + Rep("─", ql) + Violet + Rep("─", tl - ql) + Pink + Bold + title + R +
+                Lav + Rep("─", qr) + Lilac + Rep("─", tr - qr) + Accent + "╮" + R);
             if (animate) Thread.Sleep(35);
             BannerRow("   /\\_/\\     ", Pink, "✦  N E K O B H O D  ✦", Pink + Bold, W, animate, "", "");
             BannerRow("  ( o.o )    ", Lav, "YouTube · Discord · Telegram · Cloudflare · игры", Text, W, animate, "", "");
             BannerRow("   > ^ <     ", Lilac, "движок winws2 + WinDivert · без VPN и лишних окон", Muted, W, animate, "", "");
-            BannerRow("  /  =  \\    ", Violet, "списки, профили и автофикс уже внутри · ", Lav, W, animate, "♡", Pink);
+            BannerRow("  /  =  \\    ", Violet, "мгновенный старт · автофикс · списки и пинг внутри", Lav, W, animate, "", "");
+            BannerRow(" ( \" )( \" )  ", Lav, "v" + ver + " · NekoBход для Windows 7–11 · ", Muted, W, animate, "♡", Pink);
             if (animate) Thread.Sleep(20);
-            Console.WriteLine("  " + Lilac + "╰" + Rep("─", W) + "╯" + R);
+            int qb = W / 2;
+            Console.WriteLine("  " + Accent + "╰" + Lilac + Rep("─", qb) + Violet + Rep("─", W - qb) + Accent + "╯" + R);
         }
 
         private static void UiStatus(string running, string pid, string any)
@@ -1008,15 +1158,13 @@ namespace NekoBhod
             const int lw = 36;
             const int rw = 49;
             string[] lk = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "N" };
-            string[] ll = { "Запустить обход", "Остановить обход", "Перезапустить обход", "Проверить пинг", "Доступ к сайтам (HTTP)", "Проверить конфигурацию", "Показать лог", "Открыть папку NekoBход", "О программе", "Выход", "SDK-консоль: NekoScript" };
+            string[] ll = { "Запустить обход", "Остановить обход", "Перезапустить обход", "Проверить пинг", "Доступ к сайтам (HTTPS)", "Проверить конфигурацию", "Показать лог", "Открыть папку NekoBход", "О программе", "Выход", "SDK-консоль: NekoScript" };
             string[] lc = { Mint, Text, Text, Text, Text, Text, Text, Text, Text, Pink2, Text };
             string[] rk = { "S", "X", "D", "G", "P", "F", "U", "L", "K", "T", "A" };
             string[] rl = { "Скорость и стратегии", "Починить сайт (x.com, моды)", "Ускорить Discord (быстрые IP)", "Игры: профиль и пинг", "Где тормозит: DNS/TCP/TLS", "Автофикс: всё, включая YouTube", "Проверить обновления", "Списки: обновить и проверить", "Трей-иконка (вкл/выкл)", "Telegram (приложение, браузер)", "Автозапуск при входе (вкл/выкл)" };
 
-            const string title = " NekoBход · меню ";
-            int tl = (W - title.Length) / 2;
-            int tr = W - title.Length - tl;
-            Console.WriteLine("  " + Lilac + "╭" + Rep("─", tl) + Pink + Bold + title + R + Lilac + Rep("─", tr) + "╮" + R);
+            string title = " NekoBход · меню v" + UiVersion() + " ";
+            Console.WriteLine(BorderTop(title.Trim(), W));
             if (animate) Thread.Sleep(16);
             for (int i = 0; i < 11; i++)
             {
@@ -1024,7 +1172,7 @@ namespace NekoBhod
                 Console.WriteLine(row);
                 if (animate) Thread.Sleep(14);
             }
-            Console.WriteLine("  " + Lilac + "╰" + Rep("─", W) + "╯" + R);
+            Console.WriteLine(BorderBottom(W));
             Console.WriteLine();
             Console.WriteLine("  " + Muted + "Подсказка:" + R + " " + Lav + "[1]" + R + " запуск · " + Lav + "[N]" + R + " SDK · " + Lav + "[F]" + R + " автофикс и YouTube · " + Lav + "[S]" + R + " скорость · " + Lav + "[0]" + R + " выход");
         }
@@ -1062,13 +1210,13 @@ namespace NekoBhod
             {
                 case "main":
                     m.Title = "NekoBход · главное меню";
-                    m.Subtitle = "v3.0 · обход DPI для Windows";
+                    m.Subtitle = "v" + UiVersion() + " · обход DPI для Windows";
                     m.TwoColumns = true;
                     m.Items = new PickItem[] {
                         PI("1", "Запустить обход", "Включить обход: winws2 + WinDivert (нужны права администратора)"),
                         PI("2", "Остановить обход", "Выключить обход; интернет продолжит работать напрямую"),
                         PI("3", "Перезапустить обход", "Применить конфиг и обновлённые списки заново"),
-                        PI("4", "Проверить пинг", "Реальный TCP RTT до сервисов — честнее, чем ICMP"),
+                        PI("4", "Проверить пинг", "10 сервисов: TCP RTT, джиттер и оценка — честнее, чем ICMP"),
                         PI("5", "Доступ к сайтам (HTTPS)", "Реальные HTTPS-запросы к популярным сервисам"),
                         PI("6", "Проверить конфигурацию", "Проверка конфига движком (--dry-run) без перехвата"),
                         PI("7", "Показать лог", "Последние строки logs\\nekobhod.log и журналов ошибок"),
@@ -1082,7 +1230,7 @@ namespace NekoBhod
                         PI("D", "Ускорить Discord", "Закрепить самый быстрый рабочий адрес Cloudflare"),
                         PI("G", "Игры: профиль и пинг", "Покрытие игровых сервисов, пинг и быстрые IP"),
                         PI("P", "Где тормозит: DNS/TCP/TLS", "Разложить задержку на этапы и понять причину"),
-                        PI("F", "Автофикс: починить всё", "Все сервисы, включая превью YouTube; журнал и сброс"),
+                        PI("F", "Автофикс: починить всё", "Все сервисы, включая превью YouTube; сторож в трее чинит сам"),
                         PI("U", "Проверить обновления", "Приложение, движок zapret2, TgWsProxy и списки"),
                         PI("L", "Списки: обновить и проверить", "Обновление источников, проверка хэшей, сброс выученного"),
                         PI("K", "Трей-иконка (вкл/выкл)", "Быстрые действия из области уведомлений"),
@@ -1208,18 +1356,38 @@ namespace NekoBhod
             string t = " " + title + " ";
             int left = Math.Max(1, (inner - t.Length) / 2);
             int right = Math.Max(0, inner - t.Length - left);
-            return "  " + Lilac + "╭" + Rep("─", left) + Pink + Bold + t + R + Lilac + Rep("─", right) + "╮" + R;
+            int hl = left / 2, hr = right / 2;
+            return "  " + Accent + "╭" + Lilac + Rep("─", hl) + Violet + Rep("─", left - hl) + Pink + Bold + t + R +
+                Lav + Rep("─", hr) + Lilac + Rep("─", right - hr) + Accent + "╮" + R;
         }
 
         private static string BorderBottom(int inner)
         {
-            return "  " + Lilac + "╰" + Rep("─", inner) + "╯" + R;
+            int half = inner / 2;
+            return "  " + Accent + "╰" + Lilac + Rep("─", half) + Violet + Rep("─", inner - half) + Accent + "╯" + R;
         }
 
         private static string BoxLine(string content, string plain, int inner)
         {
             string pad = plain.Length < inner ? new string(' ', inner - plain.Length) : "";
             return "  " + Lilac + "│" + R + content + pad + Lilac + "│" + R;
+        }
+
+        private static bool pickRunning;
+
+        private static void PickPulse(int phase)
+        {
+            try
+            {
+                string dot;
+                if (pickRunning)
+                    dot = ((phase & 1) == 0 ? (Bold + Mint) : (Dim + Mint)) + "●" + R;
+                else
+                    dot = ((phase & 1) == 0 ? (Bold + Gold) : Muted) + "○" + R;
+                Console.Write(Esc + "2;5H" + dot);
+                Console.Out.Flush();
+            }
+            catch { }
         }
 
         private static void UiPickRender(PickMenu m, int selected, int inner)
@@ -1231,12 +1399,25 @@ namespace NekoBhod
             sb.Append(BorderTop(m.Title, inner)).Append("\u001b[K\n");
 
             string status = PickStatusText();
-            string right = "NekoBход 3.0 · Windows Terminal UI ";
+            pickRunning = status.StartsWith("●");
+            string right = "NekoBход " + UiVersion() + " · интерактивное меню ";
             int gap = Math.Max(1, inner - 1 - status.Length - right.Length);
             string plainH = " " + status + new string(' ', gap) + right;
-            string contentH = " " + (status.StartsWith("●") ? Mint + Bold + status + R : Muted + status + R) +
+            string contentH = " " + (pickRunning ? Mint + Bold + status + R : Muted + status + R) +
                 new string(' ', gap) + Dim + right + R;
             sb.Append(BoxLine(contentH, plainH, inner)).Append("\u001b[K\n");
+
+            if (m.TwoColumns)
+            {
+                int captionLeftW = (inner - 3) / 2;
+                int captionRightW = inner - 3 - captionLeftW;
+                string capL = "ДЕЙСТВИЯ", capR = "ИНСТРУМЕНТЫ";
+                string capLine = " " + Lav + Bold + capL + R + new string(' ', Math.Max(0, captionLeftW - capL.Length)) +
+                    Dim + "  " + R + Lav + Bold + capR + R + new string(' ', Math.Max(0, captionRightW - capR.Length));
+                string capPlain = " " + PadPlain(capL, captionLeftW) + "  " + PadPlain(capR, captionRightW);
+                sb.Append(BoxLine(capLine, capPlain, inner)).Append("\u001b[K\n");
+                sb.Append(BoxLine(" " + Dim + Rep("─", inner - 2) + R, " " + Rep("─", inner - 2), inner)).Append("\u001b[K\n");
+            }
 
             if (m.TwoColumns)
             {
@@ -1286,7 +1467,10 @@ namespace NekoBhod
             string desc = "  " + Lav + "↳" + R + " " + Text + cur.Desc + R;
             sb.Append(BoxLine(desc, descPlain, inner)).Append("\u001b[K\n");
             sb.Append(BorderBottom(inner)).Append("\u001b[K\n");
-            sb.Append("\n");
+            string tip = pickRunning
+                ? "Обход активен: сайты идут через winws2 · [P] покажет, где задержка"
+                : "Обход выключен: нажмите Enter или [1], чтобы включить";
+            sb.Append("  " + (pickRunning ? Mint : Gold) + "✦" + R + " " + Lav + tip + R + "\u001b[K\n");
             string hint = m.TwoColumns
                 ? " ↑↓←→ выбор   Enter открыть   1–9 / буква сразу   Esc выход"
                 : " ↑↓ выбор   Enter открыть   1–9 / буква сразу   Esc назад";
@@ -1338,10 +1522,22 @@ namespace NekoBhod
             try
             {
                 Console.Write("\u001b[?25l");
+                DateTime lastPulse = DateTime.UtcNow;
+                int pulse = 0;
                 while (true)
                 {
                     UiPickRender(m, selected, inner);
-                    ConsoleKeyInfo ki = Console.ReadKey(true);
+                    ConsoleKeyInfo ki;
+                    while (true)
+                    {
+                        if (Console.KeyAvailable) { ki = Console.ReadKey(true); break; }
+                        if ((DateTime.UtcNow - lastPulse).TotalMilliseconds >= 380)
+                        {
+                            lastPulse = DateTime.UtcNow;
+                            PickPulse(++pulse);
+                        }
+                        Thread.Sleep(20);
+                    }
                     if (ki.Key == ConsoleKey.Escape)
                     {
                         result = FindKey(m, "0");
@@ -1718,13 +1914,18 @@ namespace NekoBhod
         // Animated ASCII spinner for waits; only draws on a real console with VT.
         private sealed class Spinner : IDisposable
         {
-            private static readonly string[] Frames = { "|", "/", "-", "\\" };
+            private static readonly string[] Frames = { "▁▃▅▇", "▃▅▇▅", "▅▇▅▃", "▇▅▃▁", "▅▃▁▃", "▃▁▃▅" };
+            private static readonly string[] Dots = { "   ", ".  ", ".. ", "...", " ..", "  ." };
+            private readonly string label;
             private bool enabled;
             private int frame;
             private bool drawn;
 
-            public Spinner()
+            public Spinner() : this("") { }
+
+            public Spinner(string label)
             {
+                this.label = label ?? "";
                 try
                 {
                     if (Environment.GetEnvironmentVariable("NKB_FORCE_VT") == "1") { enabled = false; return; }
@@ -1742,7 +1943,13 @@ namespace NekoBhod
                 if (!enabled) return;
                 try
                 {
-                    Console.Write("\r  " + Pink2 + Frames[frame % Frames.Length] + R + " " + Dim + "···" + R);
+                    string wave = Frames[frame % Frames.Length];
+                    string dots = Dots[frame % Dots.Length];
+                    StringBuilder line = new StringBuilder();
+                    line.Append("\r  ");
+                    if (label.Length > 0) line.Append(Lav).Append(label).Append(R).Append("  ");
+                    line.Append(Pink2).Append(Bold).Append(wave).Append(R).Append(" ").Append(Dim).Append(dots).Append(R);
+                    Console.Write(line.ToString());
                     Console.Out.Flush();
                     frame++;
                     drawn = true;
@@ -1755,7 +1962,11 @@ namespace NekoBhod
                 if (!enabled) return;
                 try
                 {
-                    if (drawn) Console.Write("\r" + new string(' ', 12) + "\r");
+                    if (drawn)
+                    {
+                        int clear = Math.Max(24, 2 + label.Length + (label.Length > 0 ? 2 : 0) + 4 + 1 + 3 + 4);
+                        Console.Write("\r" + new string(' ', clear) + "\r");
+                    }
                     Console.Write("\u001b[?25h");
                     Console.Out.Flush();
                 }

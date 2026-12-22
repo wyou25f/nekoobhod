@@ -107,7 +107,7 @@ namespace NekoBhod
 
         private volatile bool disposed;
         private volatile string netText = "Сеть: измеряю...";
-        private volatile int mrFail;
+        private volatile int netFail;
         private int ticks;
         private bool autoFixDone;
         private DateTime lastAutoFix = DateTime.MinValue;
@@ -382,8 +382,8 @@ namespace NekoBhod
 
         private void ProbeLoop()
         {
-            string[] hosts = { "discord.com", "www.youtube.com", "modrinth.com", "api.modrinth.com", "github.com" };
-            string[] labels = { "D", "YT", "MR", "API", "GH" };
+            string[] hosts = { "discord.com", "www.youtube.com", "modrinth.com", "api.modrinth.com", "github.com", "x.com", "www.cloudflare.com" };
+            string[] labels = { "D", "YT", "MR", "API", "GH", "X", "CF" };
             while (!disposed)
             {
                 var parts = new StringBuilder();
@@ -397,12 +397,13 @@ namespace NekoBhod
                     else
                     {
                         parts.Append("нет");
-                        if (i == 2 || i == 3) bad++;
+                        bad++;
                     }
                 }
                 netText = "Сеть: " + parts.ToString();
-                if (bad > 0) mrFail = mrFail + 1;
-                else mrFail = 0;
+                // Одиночный таймаут — это ещё не авария; два цикла подряд
+                // с ошибками включают автофикс (в OnTick, с паузой 20 минут).
+                netFail = bad > 0 ? netFail + 1 : 0;
 
                 for (int i = 0; i < 20 && !disposed; i++) Thread.Sleep(1000);
             }
@@ -539,7 +540,7 @@ namespace NekoBhod
             if (!File.Exists(nkbExe)) { Balloon("Не найден tools\\nkb.exe"); return; }
             try
             {
-                var psi = new ProcessStartInfo("cmd.exe", "/k \"\"" + nkbExe + "\" ping\"");
+                var psi = new ProcessStartInfo("cmd.exe", "/k chcp 65001 >nul & \"\"" + nkbExe + "\" ping spin\"");
                 psi.UseShellExecute = true;
                 Process.Start(psi);
             }
@@ -737,12 +738,13 @@ namespace NekoBhod
                 ut.Start();
             }
 
-            // Умный автоподхват: Modrinth стабильно не отвечает — чиним сам.
-            if (running && mrFail >= 2 && IsAdmin() && DateTime.Now - lastAutoFix > TimeSpan.FromMinutes(20))
+            // Умный автоподхват: если ключевые сайты не отвечают два цикла
+            // подряд, запускаем полный автофикс (не чаще раза в 20 минут).
+            if (running && netFail >= 2 && IsAdmin() && DateTime.Now - lastAutoFix > TimeSpan.FromMinutes(20))
             {
-                Balloon("Modrinth не отвечает — запускаю автофикс.");
-                RunAutofix("Modrinth", true, false);
-                mrFail = 0;
+                Balloon("Сайты не отвечают — запускаю автофикс.");
+                RunAutofix("", true, false);
+                netFail = 0;
             }
         }
 
